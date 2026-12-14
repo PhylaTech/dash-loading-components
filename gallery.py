@@ -58,7 +58,7 @@ SIZE_MIN, SIZE_MAX = 4, 512  # px bounds of the custom size field
 
 # Workbench control order (props not listed follow in family order)
 WORKBENCH_PROP_PRIORITY = [
-    "size", "height", "width", "color", "on_opacity", "off_color", "off_opacity", "rate", "playing",
+    "set", "state", "size", "height", "width", "color", "on_opacity", "off_color", "off_opacity", "rate", "playing",
     "grid_size", "gap", "effect", "shape", "glow", "min_opacity",
     "density", "particle_radius", "theme", "hue", "force_motion", "dots",
     "easing", "cap", "sweep", "direction", "origin",
@@ -137,6 +137,10 @@ PROP_SECTION_TITLES = {
     "hue": "Hue",
     "force_motion": "Force motion",
     "dots": "Dots",
+    "set": "Style",
+    "state": "State",
+    "start_at": "Start at",
+    "decorative": "Decorative",
 }
 
 PROP_SECTION_COPY = {
@@ -214,6 +218,10 @@ PROP_SECTION_COPY = {
     "hue": "A single hue from 0 to 360 that recolours every particle. -1 keeps the loader's native palette. color overrides hue when both are set.",
     "force_motion": "Keep animating even when the operating system asks for reduced motion.",
     "dots": "Dot-count multiplier. 1 is the tuned look.",
+    "set": "Which of the 72 canvas styles to draw. Callbacks can drive this live.",
+    "state": "Which of the nine AI-activity animations to show. Callbacks can drive this live.",
+    "start_at": "Animation time in seconds. When paused, the spinner shows this frame. Unset follows the shared clock.",
+    "decorative": "Hide the spinner from assistive technology when nearby text already names the activity.",
 }
 
 # Upstream tempo and pause props, replaced on the page by the contract's
@@ -261,7 +269,7 @@ LOADING_DEV_EASING = {
 LOADING_DEV_CAP = {"Arc", "Cascade", "Dual", "Ring", "Snake", "Trace"}
 
 # grids is the frame data a flicker preset fills in, not a knob.
-SKIP_UI_PROPS = {"id", "style", "setProps", "grids"}
+SKIP_UI_PROPS = {"id", "style", "setProps", "grids", "children", "loading_state"}
 
 # Control definitions. `default` is what the control starts at; per-spinner
 # corrections live in UPSTREAM_DEFAULTS. A color default of "" means "leave
@@ -412,6 +420,18 @@ THINKING_ORBS_SPECS: dict[str, dict[str, Any]] = {
     "rate": {"kind": "slider", "min": 0.35, "max": 3.0, "step": 0.05, "default": 1.0},
 }
 
+# ai-spinner knobs. An empty color keeps the library's own ink (theme-based).
+AI_SPINNER_SPECS: dict[str, dict[str, Any]] = {
+    "set": {"kind": "dropdown", "options": list(dlc.ai_spinner.SPINNER_SETS),
+            "default": "matrix", "searchable": True},
+    "state": {"kind": "dropdown", "options": list(dlc.ai_spinner.SPINNER_STATES),
+              "default": "working"},
+    "color": {"kind": "color", "default": ""},
+    "theme": LOADERSZ_SPECS["theme"],
+    "rate": {"kind": "slider", "min": 0.35, "max": 3.0, "step": 0.05, "default": 1.0},
+    "start_at": {"kind": "slider", "min": 0.0, "max": 8.0, "step": 0.1, "default": 0.0},
+}
+
 
 def prop_spec(family: str, prop: str, name: str | None = None) -> dict[str, Any] | None:
     """Resolve control metadata for one prop of one spinner."""
@@ -421,6 +441,10 @@ def prop_spec(family: str, prop: str, name: str | None = None) -> dict[str, Any]
         # Upstream's per-state default is what an empty field leaves in place.
         label = "Thinking…" if name == "breathing" else f"{name.capitalize()}…"
         return {"kind": "text", "default": "", "placeholder": label}
+    if family == "ai_spinner" and prop in AI_SPINNER_SPECS:
+        return AI_SPINNER_SPECS[prop]
+    if family == "ai_spinner" and prop == "aria_label":
+        return {"kind": "text", "default": "", "placeholder": "Assistant is working"}
     if family == "loadersz" and prop in LOADERSZ_SPECS:
         return LOADERSZ_SPECS[prop]
     if prop == "rate":
@@ -519,6 +543,15 @@ IGNORED_PROPS.update({("loadersz", name): LOADERSZ_NO_OPS for name in dlc.loader
 # way to `rate` and `playing` in configurable_props.
 IGNORED_PROPS.update({("thinking_orbs", name): frozenset({"state"}) for name in dlc.thinking_orbs.ORB_STATES})
 
+# A page is one style set. Native `speed` and `paused` give way to `rate`
+# and `playing` in configurable_props. `set` stays a live control so the
+# detail page can switch styles without leaving the route; the page name is
+# the starting set. decorative is a11y-only.
+IGNORED_PROPS.update({
+    ("ai_spinner", name): frozenset({"decorative"})
+    for name in dlc.ai_spinner.SPINNER_SETS
+})
+
 
 # Where a spinner's own default differs from the family-wide PROP_SPECS one.
 # Controls start here, so the page shows what `dlc.<family>.<Name>()` renders;
@@ -543,6 +576,7 @@ UPSTREAM_DEFAULTS: dict[tuple[str, str], dict[str, Any]] = {
     ("premium", "ShimmerBox"): {"color": "#e5e7eb", "secondary_color": "#f3f4f6"},
     # The size upstream draws at with none given: its chat-avatar design.
     **{("thinking_orbs", name): {"size": 64} for name in dlc.thinking_orbs.ORB_STATES},
+    **{("ai_spinner", name): {"set": name, "size": 64} for name in dlc.ai_spinner.SPINNER_SETS},
     # Wide drawings: the component's own width, where a 48px square would be a smudge.
     **{("lab", name): {"size": 64} for name in dlc.lab.SPINNERS},
 }
@@ -578,6 +612,10 @@ FAMILY_PROP_ORDER = {
         "theme", "hue", "force_motion", "aria_label", "className",
     ],
     "thinking_orbs": ["size", "color", "rate", "playing", "theme", "dots", "dot_size", "aria_label", "className"],
+    "ai_spinner": [
+        "set", "state", "size", "color", "rate", "playing", "theme",
+        "start_at", "aria_label", "className",
+    ],
 }
 
 
@@ -687,6 +725,17 @@ UPSTREAM_CREDITS = [
         "status": "mvp",
     },
     {
+        "family": "ai_spinner", "npm": "@x-mesh/ai-spinner", "version": "0.3.0", "spdx": "MIT",
+        "homepage": "https://x-mesh.github.io/ai-spinner/",
+        "repo": "https://github.com/x-mesh/ai-spinner",
+        "blurb": (
+            "72 canvas styles, each with nine AI-activity states. Any colour and any size. "
+            "The gallery index shows a representative set; every style has a detail page. "
+            "dlc.ai_spinner.Spinner(set=..., state=...)."
+        ),
+        "status": "mvp",
+    },
+    {
         "family": "lab", "npm": "dash-loading-components", "version": "0.1.2", "spdx": "MIT",
         "homepage": "https://github.com/PhylaTech/dash-loading-components",
         "repo": "https://github.com/PhylaTech/dash-loading-components",
@@ -743,6 +792,8 @@ def description_for(family: str, name: str, upstream: str) -> str:
         return f"The {name} canvas loader from loadersz."
     if family == "thinking_orbs":
         return THINKING_ORBS_BLURBS[name]
+    if family == "ai_spinner":
+        return f"The {name} canvas style from @x-mesh/ai-spinner, with nine AI-activity states."
     return f"The {name} loader from {upstream}, as a Dash component."
 
 
@@ -824,7 +875,7 @@ def sent_values(family: str, name: str, values: dict[str, Any]) -> dict[str, Any
     # loadersz color/hue are palette overrides. Sending the gallery accent
     # would recolour every state and make the hue control a no-op.
     # thinking-orbs is stock grey until tinted, so its color is sent only once set.
-    keep = frozenset({"size"}) if family in ("loadersz", "thinking_orbs") else ALWAYS_SENT
+    keep = frozenset({"size"}) if family in ("loadersz", "thinking_orbs", "ai_spinner") else ALWAYS_SENT
     return {
         k: v
         for k, v in values.items()
@@ -880,6 +931,8 @@ def call_signature(family: str, name: str) -> tuple[str, dict[str, Any]]:
         return f"dlc.{family}.Loader", {"state": name}
     if family == "thinking_orbs":
         return f"dlc.{family}.Orb", {"state": name}
+    if family == "ai_spinner":
+        return f"dlc.{family}.Spinner", {"set": name}
     return f"dlc.{family}.{name}", {}
 
 
@@ -987,6 +1040,7 @@ MARK_SKIP = {
     *(("loadersz", state) for state in dlc.loadersz.LOADER_STATES),
     # Canvases too, and the orbs have no 20px design that reads as a mark.
     *(("thinking_orbs", state) for state in dlc.thinking_orbs.ORB_STATES),
+    *(("ai_spinner", s) for s in dlc.ai_spinner.SPINNER_SETS),
 }
 
 
@@ -1307,6 +1361,11 @@ def family_categories(key: str, items: list[tuple[str, Callable]]) -> list[tuple
 
 def family_grids(key: str, items: list[tuple[str, Callable]]) -> list:
     """One grid of cards, or one per category for the families that have them."""
+    if key == "ai_spinner":
+        order = {n: i for i, n in enumerate(dlc.ai_spinner.OVERVIEW_SETS)}
+        names = [n for n, _c in items if n in order]
+        names.sort(key=lambda n: order[n])
+        return [html.Div([make_overview_card(key, n) for n in names], className="dlc-grid")]
     categories = family_categories(key, items)
     if not categories:
         return [html.Div([make_overview_card(key, n) for n, _c in items], className="dlc-grid")]
@@ -1374,6 +1433,28 @@ def section_title(prop: str) -> str:
     return PROP_SECTION_TITLES.get(prop, prop)
 
 
+AI_SPINNER_COPY = {
+    "set": "Which of the 72 canvas styles to draw. Callbacks can drive this live.",
+    "state": "Which of the nine AI-activity animations to show. Callbacks can drive this live.",
+    "size": (
+        "The spinner's side in pixels. Any size is valid; below 32 each set switches to a "
+        "coarser compact design. Defaults to 64."
+    ),
+    "color": (
+        "CSS colour used as ink in any theme. Empty keeps the library's own palette, which "
+        "follows the page when theme is auto."
+    ),
+    "theme": (
+        "Auto uses the canvas CSS color so the spinner follows the page. Light and dark pin "
+        "a fixed ink. color overrides theme when set."
+    ),
+    "start_at": (
+        "Animation time in seconds. When paused, the spinner shows this frame. "
+        "0 leaves the shared clock in place until you move the control."
+    ),
+}
+
+
 THINKING_ORBS_COPY = {
     "size": (
         "The orb's side in pixels. Upstream has three designs, at 64, 32 and 20, and no sizes between: "
@@ -1414,6 +1495,10 @@ def section_copy(family: str, prop: str) -> str:
                 "native palette. When set, it overrides hue.")
     if family == "thinking_orbs":
         copy = THINKING_ORBS_COPY.get(prop)
+        if copy:
+            return copy
+    if family == "ai_spinner":
+        copy = AI_SPINNER_COPY.get(prop)
         if copy:
             return copy
     return PROP_SECTION_COPY.get(prop, f"Configurable `{prop}` for this wrapper.")
@@ -1513,7 +1598,8 @@ def workbench_control(prop: str, value: Any, family: str, props: list[str], name
         return dmc.Stack(
             [dmc.Text(label, size="sm", fw=500),
              dcc.Dropdown(id=ctrl_id, options=spec["options"], value=value,
-                          clearable=spec["default"] is None, searchable=False,
+                          clearable=spec["default"] is None,
+                          searchable=bool(spec.get("searchable")),
                           placeholder="Default", className="dlc-ctrl-dropdown")],
             gap=4,
         )

@@ -1,7 +1,7 @@
 # dash-loading-components (`dlc`)
 
-Loading indicators for [Plotly Dash](https://dash.plotly.com), wrapping thirteen
-React spinner libraries, plus a family of our own, as one install. 474 components under stable namespaces,
+Loading indicators for [Plotly Dash](https://dash.plotly.com), wrapping fourteen
+React spinner libraries, plus a family of our own, as one install. 546 components under stable namespaces,
 with a common factory over the top so you can switch families without
 relearning each one's props.
 
@@ -44,9 +44,10 @@ dcc.Loading(children, custom_spinner=dlc.ldrs.Ring(size=48))
 Discover what is available at runtime:
 
 ```python
-dlc.list_libraries()          # ['loading_dev', 'ldrs', 'spinners', ..., 'gridora', 'loadersz', 'thinking_orbs', 'lab']
+dlc.list_libraries()          # ['loading_dev', 'ldrs', 'spinners', ..., 'gridora', 'loadersz', 'thinking_orbs', 'ai_spinner', 'lab']
 dlc.list_spinners("ldrs")     # ['Ring', 'Helix', 'DotPulse', ...]
 dlc.list_spinners("loadersz") # ['working', 'searching', 'connecting', ...]
+dlc.list_spinners("ai_spinner")  # ['matrix', 'bars', 'galaxy', ...]
 ```
 
 ## Requirements
@@ -76,6 +77,7 @@ resolve it; it will accept the final 4.5 release once published.
 | `gridora` | [gridora](https://www.npmjs.com/package/gridora) | 133 |
 | `loadersz` | [loadersz](https://www.npmjs.com/package/loadersz) | 160 |
 | `thinking_orbs` | [thinking-orbs](https://www.npmjs.com/package/thinking-orbs) | 9 |
+| `ai_spinner` | [@x-mesh/ai-spinner](https://www.npmjs.com/package/@x-mesh/ai-spinner) | 72 |
 | `lab` | PhylaTech originals (SVG, no upstream package) | 2 |
 
 ## Flip-dot presets
@@ -183,6 +185,33 @@ dlc.thinking_orbs.Orb(state="solving", size=20, color="#f97316", rate=1.5)
   while offscreen or in a hidden tab and draws one still frame under
   `prefers-reduced-motion`.
 
+## AI canvas styles
+
+@x-mesh/ai-spinner ships 72 canvas style sets, each animating the same nine
+AI-activity states as `thinking_orbs` (`working`, `searching`, `solving`,
+`listening`, `connecting`, `weaving`, `composing`, `breathing`, `shaping`).
+`dlc.ai_spinner.Spinner` renders any of them; the style is a prop, so there
+is no `dlc.ai_spinner.galaxy`.
+
+```python
+dlc.ai_spinner.Spinner(set="galaxy", state="searching")
+dlc.ai_spinner.Spinner(set="knot", size=48, color="#417add", rate=1.5)
+```
+
+- **`set` is the style.** One of 72 names (`matrix`, `galaxy`, `knot`, `flame`,
+  `jelly`, ...). Defaults to `matrix`. A Dash callback can drive `set` live.
+- **`state` is the activity.** Defaults to `working`. A Dash callback can
+  drive `state` live, so an agent indicator can switch from searching to
+  composing without remounting.
+- **`size` is any pixel size.** Below 32 each set uses a coarser compact
+  design. Defaults to 64.
+- **`color` is any CSS colour.** Leave it off for the library's own ink, which
+  follows the page when `theme="auto"`. The gallery does not send an accent
+  colour unless you set one.
+- `rate` is upstream's `speed`, a multiplier, and `playing=False` freezes the
+  frame (upstream `paused`). The spinner stops drawing while off screen and
+  shows one still frame under `prefers-reduced-motion`.
+
 Every component is also exported prefixed at the top level
 (`dlc.LoadingDevArc`, `dlc.LdrsRing`) for Dash callbacks that want a flat name.
 
@@ -215,7 +244,7 @@ Both take `size` (the width in pixels), `color`, `on_opacity`, `rate` and
 component runs at on its own, and the value is translated per family in the
 wrappers: a duration in milliseconds for loading-dev, epic and premium,
 seconds per loop for ldrs, a multiplier for react-spinners, m3, flicker and
-loadersz, a percentage for spinners-react, an offset for
+loadersz and ai_spinner, a percentage for spinners-react, an offset for
 react-loading-indicators, and seconds per cycle (inverted) for gridora.
 
 That baseline is per spinner, not per family. `loading_dev.Compass` is normally

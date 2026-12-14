@@ -78,7 +78,7 @@ SEEDED = "<head><script>Math.random = () => 0.5</script>"
 # m3, loadersz and thinking_orbs draw on a canvas from requestAnimationFrame,
 # so there is no DOM state to compare. The last two can be frozen, so they have
 # their own pixel checks below; m3 cannot.
-UNINSPECTABLE_FAMILIES = {"m3", "loadersz", "thinking_orbs"}
+UNINSPECTABLE_FAMILIES = {"m3", "loadersz", "thinking_orbs", "ai_spinner"}
 
 # Props that change behaviour but not a frame: an accessible name, and a class
 # that only does something once the page defines it.
@@ -257,3 +257,42 @@ def test_every_thinking_orbs_control_changes_the_canvas(dash_duo):
     test_contract.py."""
     offered = _check_canvas_controls(dash_duo, "thinking_orbs", THINKING_ORBS_SAMPLE, {"playing"})
     assert {"size", "color", "rate", "theme", "dots", "dot_size"} <= offered, offered
+
+
+AI_SPINNER_SAMPLE = ["galaxy", "knot", "flame", "matrix", "jelly"]
+
+
+def test_every_ai_spinner_control_changes_the_canvas(dash_duo):
+    """Every control the page offers moves a paused frame. `set` is checked
+    on its own: trying all 72 styles here would mount hundreds of canvases.
+    playing is checked in test_contract.py."""
+    offered = _check_canvas_controls(
+        dash_duo, "ai_spinner", AI_SPINNER_SAMPLE, {"playing", "set"}, clear=("color",)
+    )
+    assert {"size", "color", "rate", "theme", "state", "start_at"} <= offered, offered
+
+
+def test_ai_spinner_set_control_changes_the_canvas(dash_duo):
+    """Switching the style set must paint a different paused frame."""
+    import gallery
+
+    name = "galaxy"
+    component = gallery.COMPONENT_LOOKUP[("ai_spinner", name)]
+    props = gallery.configurable_props("ai_spinner", name, component)
+    values = {**gallery.default_values("ai_spinner", name, props), "color": ""}
+    app = Dash(__name__)
+    app.index_string = app.index_string.replace("<head>", FROZEN_CLOCK, 1)
+    app.layout = html.Div([
+        html.Div(gallery.instantiate("ai_spinner", name, {
+            **gallery.sent_values("ai_spinner", name, values), "playing": False,
+        }), **{"data-probe": "base"}),
+        html.Div(gallery.instantiate("ai_spinner", name, {
+            **gallery.sent_values("ai_spinner", name, {**values, "set": "knot"}),
+            "playing": False,
+        }), **{"data-probe": "other"}),
+    ])
+    dash_duo.start_server(app)
+    dash_duo.wait_for_element("[data-probe]")
+    dash_duo.driver.execute_script("return new Promise((r) => setTimeout(r, 1000));")
+    pixels = dash_duo.driver.execute_script(CANVAS_PIXELS)
+    assert pixels["base"] != pixels["other"]

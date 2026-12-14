@@ -9,6 +9,7 @@ from __future__ import annotations
 from typing import Callable
 
 from . import (
+    ai_spinner,
     epic,
     flicker,
     gridora,
@@ -24,6 +25,14 @@ from . import (
     spinners_react,
     thinking_orbs,
 )
+
+def _ai_spinner(set_id: str) -> Callable:
+    """Build one gallery entry: the page's set, unless the caller overrides it."""
+    def make(**kw):
+        kw.setdefault("set", set_id)
+        return ai_spinner.Spinner(**kw)
+    return make
+
 
 FAMILIES: list[tuple[str, str, list[tuple[str, Callable]]]] = [
     (
@@ -208,6 +217,11 @@ FAMILIES: list[tuple[str, str, list[tuple[str, Callable]]]] = [
         "thinking-orbs",
         [(s, lambda state=s, **kw: thinking_orbs.Orb(state=state, **kw))
          for s in thinking_orbs.ORB_STATES],
+    ),
+    (
+        "ai_spinner",
+        "@x-mesh/ai-spinner",
+        [(s, _ai_spinner(s)) for s in ai_spinner.SPINNER_SETS],
     ),
     (
         "lab",
