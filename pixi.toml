@@ -8,12 +8,13 @@ python = "3.12.*"
 nodejs = ">=22"
 
 [pypi-dependencies]
-# Dash 4.5 is still a pre-release; naming the rc lets the resolver take it.
-dash = { version = ">=4.5.0rc0", extras = ["dev", "testing"] }
+# Dash 4.5 is final. dash-mantine-components 3.x is built for the same
+# React 19.2.4 these wrappers target, so the two share one React.
+dash = { version = ">=4.5.0", extras = ["dev", "testing"] }
 black = "*"
 gunicorn = "*"
 dash-loading-components = { path = ".", editable = true }
-dash-mantine-components = ">=2.8.0, <3"
+dash-mantine-components = ">=3.1.0, <4"
 dash-iconify = ">=0.1.2, <0.2"
 
 [tasks]
