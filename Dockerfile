@@ -18,7 +18,7 @@ ENV REACT_VERSION=19.2.4
 RUN npm run build:js
 
 RUN python3 -m venv /opt/venv && \
-    /opt/venv/bin/pip install --no-cache-dir "dash[dev]>=4.5.0rc0"
+    /opt/venv/bin/pip install --no-cache-dir "dash[dev]>=4.5.0"
 
 RUN /opt/venv/bin/dash-generate-components \
     ./src/lib/components dash_loading_components \

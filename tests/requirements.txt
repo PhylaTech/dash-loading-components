@@ -2,4 +2,4 @@
 # Switch into a virtual environment
 # pip install -r requirements.txt
 
-dash[dev,testing]>=4.5.0rc0
+dash[dev,testing]>=4.5.0
