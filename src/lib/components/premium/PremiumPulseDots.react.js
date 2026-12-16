@@ -8,10 +8,10 @@ import { PulseDots as Upstream } from 'premium-react-loaders';
  * PremiumPulseDots — Dash wrapper for upstream spinner.
  */
 const PremiumPulseDots = (props) => {
-    const {id, className, style, size, color, speed, reverse, secondary_color, visible, playing} = props;
+    const {id, className, style, size, color, speed, reverse, visible, playing} = props;
     return (
         <div id={id} style={style}>
-            <Upstream size={size} color={color} speed={speed} reverse={reverse} secondaryColor={secondary_color} visible={visible} className={wrapperClass(className, playing)} {...contract('premium', 'PulseDots', props)} />
+            <Upstream size={size} color={color} speed={speed} reverse={reverse} visible={visible} className={wrapperClass(className, playing)} {...contract('premium', 'PulseDots', props)} />
         </div>
     );
 };

@@ -1,6 +1,7 @@
 import React from 'react';
 import PropTypes from 'prop-types';
 import {contract, wrapperClass} from '../../contract';
+import {Shield} from '../../shield';
 import { TrinityRingsSpinner as Upstream } from 'react-epic-spinners';
 
 /**
@@ -10,7 +11,7 @@ const EpicTrinityRingsSpinner = (props) => {
     const {id, className, style, size, color, animation_duration, playing} = props;
     return (
         <div id={id} className={wrapperClass(className, playing)} style={style}>
-            <Upstream size={size} color={color} animationDuration={animation_duration} {...contract('epic', 'TrinityRingsSpinner', props)} />
+            <Shield><Upstream size={size} color={color} animationDuration={animation_duration} {...contract('epic', 'TrinityRingsSpinner', props)} /></Shield>
         </div>
     );
 };
