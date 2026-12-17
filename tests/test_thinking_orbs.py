@@ -179,7 +179,15 @@ def test_auto_theme_follows_the_mantine_color_scheme(dash_duo):
     inks = {}
     for scheme in ("dark", "light"):
         driver.execute_async_script(SET_SCHEME, scheme)
-        found = driver.execute_script(PROBE)
+        # Right after a scheme switch the canvas can be mid-redraw and carry no
+        # ink for a frame; wait for both probes to have some.
+        deadline = time.time() + 5
+        while True:
+            found = driver.execute_script(PROBE)
+            if found["auto"].get("mean") is not None and found["pinned"].get("mean") is not None:
+                break
+            assert time.time() < deadline, found
+            time.sleep(0.1)
         inks[scheme] = found["auto"]["mean"]
         # A pinned theme ignores the page.
         assert found["pinned"]["mean"] < 128, found["pinned"]
