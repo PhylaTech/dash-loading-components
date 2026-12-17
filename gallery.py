@@ -567,6 +567,8 @@ IGNORED_PROPS.update({("ai_spinner", name): frozenset({"set", "start_at", "decor
                       for name in dlc.ai_spinner.SET_NAMES})
 # Same for robot_heads: a page is one state, and `shape` is the control.
 IGNORED_PROPS.update({("robot_heads", name): frozenset({"state"}) for name in dlc.robot_heads.ROBOT_HEAD_STATES})
+# The error face is always red, whatever screen_color says.
+IGNORED_PROPS[("robot_heads", "error")] = frozenset({"state", "screen_color"})
 
 
 # Where a spinner's own default differs from the family-wide PROP_SPECS one.
