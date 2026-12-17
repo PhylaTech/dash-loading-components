@@ -42,6 +42,10 @@ Notable upstream projects (non-exhaustive; see inventory for pins and status):
     orbs for AI and agent status, wrapped as dlc.thinking_orbs.Orb. Not to be
     confused with the unrelated @yogesharc/thinking-orbs package, which is not
     wrapped.
+  - @x-mesh/ai-spinner (x-mesh/ai-spinner) -- MIT. 72 canvas style sets for nine
+    AI-activity states, wrapped as dlc.ai_spinner.Spinner. Its state names match
+    thinking-orbs and loadersz; the three are independently implemented. No
+    code or assets are copied.
   - dlc.lab is PhylaTech's own work (MIT, this repo): two SVG spinners, HplcTrace
     and WellPlate. No third-party code or assets.
 

@@ -78,7 +78,7 @@ SEEDED = "<head><script>Math.random = () => 0.5</script>"
 # m3, loadersz and thinking_orbs draw on a canvas from requestAnimationFrame,
 # so there is no DOM state to compare. The last two can be frozen, so they have
 # their own pixel checks below; m3 cannot.
-UNINSPECTABLE_FAMILIES = {"m3", "loadersz", "thinking_orbs"}
+UNINSPECTABLE_FAMILIES = {"m3", "loadersz", "thinking_orbs", "ai_spinner"}
 
 # Props that change behaviour but not a frame: an accessible name, and a class
 # that only does something once the page defines it.
@@ -257,3 +257,13 @@ def test_every_thinking_orbs_control_changes_the_canvas(dash_duo):
     test_contract.py."""
     offered = _check_canvas_controls(dash_duo, "thinking_orbs", THINKING_ORBS_SAMPLE, {"playing"})
     assert {"size", "color", "rate", "theme", "dots", "dot_size"} <= offered, offered
+
+
+AI_SPINNER_SAMPLE = ["matrix", "galaxy", "pulse", "bloom", "radar"]
+
+
+def test_every_ai_spinner_control_changes_the_canvas(dash_duo):
+    """Every control the page offers moves a paused frame, state included.
+    playing is checked in test_contract.py."""
+    offered = _check_canvas_controls(dash_duo, "ai_spinner", AI_SPINNER_SAMPLE, {"playing"})
+    assert {"state", "size", "color", "rate", "theme"} <= offered, offered

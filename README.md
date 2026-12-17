@@ -1,7 +1,7 @@
 # dash-loading-components (`dlc`)
 
-Loading indicators for [Plotly Dash](https://dash.plotly.com), wrapping thirteen
-React spinner libraries, plus a family of our own, as one install. 474 components under stable namespaces,
+Loading indicators for [Plotly Dash](https://dash.plotly.com), wrapping fourteen
+React spinner libraries, plus a family of our own, as one install. 546 components under stable namespaces,
 with a common factory over the top so you can switch families without
 relearning each one's props.
 
@@ -44,7 +44,7 @@ dcc.Loading(children, custom_spinner=dlc.ldrs.Ring(size=48))
 Discover what is available at runtime:
 
 ```python
-dlc.list_libraries()          # ['loading_dev', 'ldrs', 'spinners', ..., 'gridora', 'loadersz', 'thinking_orbs', 'lab']
+dlc.list_libraries()          # ['loading_dev', 'ldrs', 'spinners', ..., 'gridora', 'loadersz', 'thinking_orbs', 'ai_spinner', 'lab']
 dlc.list_spinners("ldrs")     # ['Ring', 'Helix', 'DotPulse', ...]
 dlc.list_spinners("loadersz") # ['working', 'searching', 'connecting', ...]
 ```
@@ -74,6 +74,7 @@ Dash 4.5 is on PyPI, so the dependency is `dash>=4.5.0`.
 | `gridora` | [gridora](https://www.npmjs.com/package/gridora) | 133 |
 | `loadersz` | [loadersz](https://www.npmjs.com/package/loadersz) | 160 |
 | `thinking_orbs` | [thinking-orbs](https://www.npmjs.com/package/thinking-orbs) | 9 |
+| `ai_spinner` | [@x-mesh/ai-spinner](https://www.npmjs.com/package/@x-mesh/ai-spinner) | 72 |
 | `lab` | PhylaTech originals (SVG, no upstream package) | 2 |
 
 ## Flip-dot presets
@@ -180,6 +181,32 @@ dlc.thinking_orbs.Orb(state="solving", size=20, color="#f97316", rate=1.5)
   and `playing=False` freezes the frame (upstream `paused`). The orb pauses by itself
   while offscreen or in a hidden tab and draws one still frame under
   `prefers-reduced-motion`.
+
+## AI spinner style sets
+
+@x-mesh/ai-spinner draws the same nine states as the orbs above (`working`,
+`searching`, `solving`, `listening`, `connecting`, `weaving`, `composing`,
+`breathing`, `shaping`) in 72 canvas styles. `dlc.ai_spinner.Spinner` renders
+one; the style is the `set` prop and the state is `state`, so a callback can
+switch `searching` to `composing` live.
+
+```python
+dlc.ai_spinner.Spinner(set="galaxy", state="searching")
+dlc.ai_spinner.Spinner(set="bloom", state="composing", size=32, color="#417add", rate=1.5)
+```
+
+- **`set`** is one of `dlc.ai_spinner.SET_NAMES` (`"aura"`, `"galaxy"`, `"pulse"`,
+  ...), default `"matrix"`. Through `dlc.Loading` each set is a spinner name:
+  `dlc.list_spinners("ai_spinner")`.
+- **`size` is any pixel size**, default 64. Below 32 each set switches to its own
+  coarser compact design rather than shrinking the large one.
+- **`color` is any CSS color.** Without it `theme="auto"` inks with the page's CSS
+  `color`, so the spinner follows light and dark pages; `"light"` and `"dark"` pin it.
+- `rate` is upstream's `speed`, `playing=False` freezes the frame (upstream
+  `paused`) and `start_at` picks the time in seconds shown while frozen. It draws
+  nothing offscreen and one still frame under `prefers-reduced-motion`.
+- All 72 sets are in the one bundle (about 170 kB minified, 57 kB gzipped more than
+  without), so there is nothing to load per set.
 
 Every component is also exported prefixed at the top level
 (`dlc.LoadingDevArc`, `dlc.LdrsRing`) for Dash callbacks that want a flat name.
