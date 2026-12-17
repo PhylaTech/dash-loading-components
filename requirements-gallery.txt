@@ -3,3 +3,4 @@ dash-mantine-components>=3.1,<4
 black
 gunicorn
 dash-iconify
+flask-compress

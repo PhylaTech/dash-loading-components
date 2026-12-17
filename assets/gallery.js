@@ -191,6 +191,20 @@
     active.scrollIntoView({block: 'nearest'});
   }).observe(document.documentElement, {subtree: true, attributes: true, attributeFilter: ['data-active']});
 
+  // Overview families past the first start as ghost cards; ask the server for
+  // the real ones when a family nears the viewport (see fill_family).
+  const lazy = new IntersectionObserver((seen) => seen.forEach((entry) => {
+    if (!entry.isIntersecting) return;
+    lazy.unobserve(entry.target);
+    window.dash_clientside.set_props({type: 'family-lazy', key: entry.target.dataset.key}, {data: 1});
+  }), {rootMargin: '900px 0px'});
+  new MutationObserver(() => {
+    document.querySelectorAll('.dlc-lazy:not([data-watched])').forEach((el) => {
+      el.dataset.watched = '1';
+      lazy.observe(el);
+    });
+  }).observe(document.documentElement, {childList: true, subtree: true});
+
   // Color control: text field, native picker and swatch stay in step.
   window.dash_clientside = Object.assign({}, window.dash_clientside, {
     dlc: {

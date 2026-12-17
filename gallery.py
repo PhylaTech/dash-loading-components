@@ -24,8 +24,9 @@ os.environ.setdefault("REACT_VERSION", "19.2.4")
 import dash
 import dash_mantine_components as dmc
 from dash_iconify import DashIconify
+from flask import Response, request
 from dash import (
-    ALL, MATCH, ClientsideFunction, Dash, Input, Output, State, callback, clientside_callback, dcc, html, no_update,
+    ALL, MATCH, ClientsideFunction, Dash, Input, Output, State, callback, clientside_callback, ctx, dcc, html, no_update,
 )
 
 import dash_loading_components as dlc
@@ -1251,7 +1252,7 @@ FEATURED: list[tuple[str, str, dict[str, Any]]] = [
 
 def build_hero_carousel() -> html.Div:
     slides = []
-    for family, name, extras in FEATURED:
+    for i, (family, name, extras) in enumerate(FEATURED):
         values = {"size": 48, "color": DEFAULT_COLOR, **extras}
         slides.append(html.Div(
             [
@@ -1271,7 +1272,9 @@ def build_hero_carousel() -> html.Div:
                 ),
             ],
             className="dlc-slide",
-            hidden=True,
+            # The first slide is shown from the start, so the carousel has its
+            # height before gallery.js runs and nothing below it shifts.
+            hidden=i > 0,
         ))
     return html.Div(
         [
@@ -1364,6 +1367,7 @@ def build_header() -> dmc.AppShellHeader:
                             href="/",
                             underline="never",
                             className="dlc-brand",
+                            **{"aria-label": "dash-loading-components, home"},
                         ),
                         # Unreleased builds carry 0.0.0, which reads as broken.
                         *([dmc.Badge(f"v{version}", variant="light", visibleFrom="xs")]
@@ -1563,7 +1567,18 @@ def build_overview() -> html.Div:
                         align="center",
                     ),
                     dmc.Text(credit["blurb"], c="dimmed", size="sm", mt=6, mb="md"),
-                    *family_grids(key, items),
+                    # Only the first family builds its cards up front: ~600 live
+                    # spinners on first load cost seconds of main-thread time. The
+                    # rest stand as ghost cards (same grid, so no layout shift) and
+                    # fill in when assets/gallery.js sees them near the viewport.
+                    html.Div(
+                        family_grids(key, items) if key == FAMILIES[0][0] else
+                        html.Div([html.Div(className="dlc-card dlc-ghost") for _ in items],
+                                 className="dlc-grid", **{"aria-hidden": "true"}),
+                        id={"type": "family-body", "key": key},
+                        **({} if key == FAMILIES[0][0] else {"className": "dlc-lazy", "data-key": key}),
+                    ),
+                    *([] if key == FAMILIES[0][0] else [dcc.Store(id={"type": "family-lazy", "key": key}, data=0)]),
                 ],
                 id=f"family-{key}",
                 className="dlc-family",
@@ -1591,6 +1606,19 @@ def build_overview() -> html.Div:
         ],
         className="dlc-page",
     )
+
+
+@callback(
+    Output({"type": "family-body", "key": MATCH}, "children"),
+    Input({"type": "family-lazy", "key": MATCH}, "data"),
+    prevent_initial_call=True,
+)
+def fill_family(data):
+    """Build one family's cards once its ghost grid scrolls near the viewport."""
+    key = ctx.triggered_id["key"]
+    if not data:
+        return no_update
+    return family_grids(key, FAMILY_LOOKUP[key][1])
 
 
 def section_title(prop: str) -> str:
@@ -2056,6 +2084,28 @@ app.title = "dash-loading-components · gallery"
 # WSGI entry point: `gunicorn gallery:server`
 server = app.server
 
+# The bundles, the layout and every callback payload are text that gzips to a
+# fifth of its size, and gunicorn does not compress.
+from flask_compress import Compress  # noqa: E402
+
+Compress(server)
+
+
+@server.after_request
+def _cache_headers(response):
+    """Dash names its component bundles by version and mtime (and the gallery's
+    own assets are cache-busted with ?m=), so a year-long cache is safe."""
+    path = request.path
+    if path.startswith(("/_dash-component-suites/", "/assets/")) and response.status_code == 200:
+        response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+    return response
+
+
+@server.route("/robots.txt")
+def _robots():
+    return Response("User-agent: *\nAllow: /\n", mimetype="text/plain")
+
+
 # Apply the saved color scheme before first paint, so a dark-mode visitor
 # never sees a white flash while the bundle loads. Mantine takes over after,
 # reading and writing the same localStorage key.
@@ -2066,7 +2116,8 @@ _COLOR_SCHEME_BOOTSTRAP = (
     # The search hint names the modifier this platform uses (⌘ or Ctrl).
     "if(/Mac|iPhone|iPad/.test(navigator.platform))document.documentElement.dataset.mac=''</script>"
 )
-app.index_string = app.index_string.replace("<head>", "<head>" + _COLOR_SCHEME_BOOTSTRAP, 1)
+app.index_string = app.index_string.replace("<html>", '<html lang="en">', 1).replace(
+    "<head>", "<head>" + _COLOR_SCHEME_BOOTSTRAP, 1)
 # Our mark instead of Dash's default favicon: the SVG, with the ICO first
 # for clients that ignore SVG icons (browsers take the last suitable link).
 app.index_string = app.index_string.replace(

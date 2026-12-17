@@ -104,6 +104,11 @@ def test_no_overview_card_clips_its_spinner(dash_duo):
     dash_duo.start_server(app)
     dash_duo.driver.set_window_size(1440, 1200)
     dash_duo.wait_for_element('.dlc-card')
+    # Families past the first fill in on scroll; ask for all of them.
+    dash_duo.driver.execute_script(
+        "document.querySelectorAll('.dlc-lazy').forEach((el) => "
+        "dash_clientside.set_props({type: 'family-lazy', key: el.dataset.key}, {data: 1}))")
+    dash_duo.wait_for_no_elements('.dlc-ghost', timeout=60)
 
     worst = _worst_overflow(dash_duo, seconds=3.0)
     clipped = {
