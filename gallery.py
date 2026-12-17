@@ -137,6 +137,12 @@ PROP_SECTION_TITLES = {
     "theme": "Theme",
     "hue": "Hue",
     "force_motion": "Force motion",
+    "trim_color": "Trim color",
+    "screen_color": "Screen color",
+    "interactive": "Interactive",
+    "antenna": "Antenna",
+    "floor_shadow": "Floor shadow",
+    "seed": "Seed",
     "dots": "Dots",
 }
 
@@ -424,12 +430,33 @@ AI_SPINNER_SPECS: dict[str, dict[str, Any]] = {
 }
 
 
+# robot-heads knobs. The colour defaults are upstream's own, so they are sent only once changed;
+ROBOT_HEADS_SPECS: dict[str, dict[str, Any]] = {
+    "shape": {"kind": "enum", "options": ["rectangle", "square", "circle", "hexagon"],
+              "labels": {"rectangle": "Rectangle", "square": "Square", "circle": "Circle",
+                         "hexagon": "Hexagon"},
+              "default": "rectangle"},
+    "color": {"kind": "color", "default": "#2b49a3"},
+    "trim_color": {"kind": "color", "default": "#93a6c8"},
+    "screen_color": {"kind": "color", "default": "#e8f2ff"},
+    "rate": {"kind": "slider", "min": 0.35, "max": 3.0, "step": 0.05, "default": 1.0},
+    "interactive": {"kind": "bool", "default": True},
+    "antenna": {"kind": "bool", "default": True},
+    "floor_shadow": {"kind": "bool", "default": True},
+    "seed": {"kind": "slider", "min": 0.0, "max": 1.0, "step": 0.01, "default": 0.0},
+}
+
+
 def prop_spec(family: str, prop: str, name: str | None = None) -> dict[str, Any] | None:
     """Resolve control metadata for one prop of one spinner."""
     if family == "ai_spinner" and prop in AI_SPINNER_SPECS:
         return AI_SPINNER_SPECS[prop]
     if family == "ai_spinner" and prop == "aria_label":
         return {"kind": "text", "default": "", "placeholder": "Assistant is working"}
+    if family == "robot_heads" and prop in ROBOT_HEADS_SPECS:
+        return ROBOT_HEADS_SPECS[prop]
+    if family == "robot_heads" and prop == "aria_label":
+        return {"kind": "text", "default": "", "placeholder": f"Robot, {name}"}
     if family == "thinking_orbs" and prop in THINKING_ORBS_SPECS:
         return THINKING_ORBS_SPECS[prop]
     if family == "thinking_orbs" and prop == "aria_label":
@@ -538,6 +565,10 @@ IGNORED_PROPS.update({("thinking_orbs", name): frozenset({"state"}) for name in 
 # decorative only hides the canvas from assistive tech.
 IGNORED_PROPS.update({("ai_spinner", name): frozenset({"set", "start_at", "decorative"})
                       for name in dlc.ai_spinner.SET_NAMES})
+# Same for robot_heads: a page is one state, and `shape` is the control.
+IGNORED_PROPS.update({("robot_heads", name): frozenset({"state"}) for name in dlc.robot_heads.ROBOT_HEAD_STATES})
+# The error face is always red, whatever screen_color says.
+IGNORED_PROPS[("robot_heads", "error")] = frozenset({"state", "screen_color"})
 
 
 # Where a spinner's own default differs from the family-wide PROP_SPECS one.
@@ -564,6 +595,8 @@ UPSTREAM_DEFAULTS: dict[tuple[str, str], dict[str, Any]] = {
     # The size upstream draws at with none given: its chat-avatar design.
     **{("thinking_orbs", name): {"size": 64} for name in dlc.thinking_orbs.ORB_STATES},
     **{("ai_spinner", name): {"size": 64} for name in dlc.ai_spinner.SET_NAMES},
+    # The box upstream rests the robot in with no size given.
+    **{("robot_heads", name): {"size": 160} for name in dlc.robot_heads.ROBOT_HEAD_STATES},
     # Wide drawings: the component's own width, where a 48px square would be a smudge.
     **{("lab", name): {"size": 64} for name in dlc.lab.SPINNERS},
 }
@@ -600,6 +633,10 @@ FAMILY_PROP_ORDER = {
     ],
     "thinking_orbs": ["size", "color", "rate", "playing", "theme", "dots", "dot_size", "aria_label", "className"],
     "ai_spinner": ["state", "size", "color", "rate", "playing", "theme", "aria_label", "className"],
+    "robot_heads": [
+        "shape", "size", "color", "trim_color", "screen_color", "rate", "playing",
+        "interactive", "antenna", "floor_shadow", "seed", "aria_label", "className",
+    ],
 }
 
 
@@ -729,6 +766,16 @@ UPSTREAM_CREDITS = [
         "status": "mvp",
     },
     {
+        "family": "robot_heads", "npm": "robot-heads", "version": "0.3.0", "spdx": "MIT",
+        "homepage": "https://robot-heads.fayaz.workers.dev",
+        "repo": "https://github.com/fayazara/robot-heads",
+        "blurb": (
+            "Glossy TV-headed canvas robots whose LED faces show what an agent is doing: four "
+            "shapes, nine states. dlc.robot_heads.RobotHead(state=..., shape=...)."
+        ),
+        "status": "mvp",
+    },
+    {
         "family": "svg_spinners", "npm": "react-svg-spinners", "version": "0.3.1", "spdx": "MIT",
         "homepage": "https://www.npmjs.com/package/react-svg-spinners",
         "repo": "https://github.com/theme-park/react-svg-spinners",
@@ -762,6 +809,22 @@ THINKING_ORBS_BLURBS = {
 }
 
 
+# What each robot-heads state shows. Several names (thinking, searching, working)
+# also exist in thinking_orbs and loadersz; these describe the robot's own face,
+# and the page, URL and snippet all carry the dlc.robot_heads namespace.
+ROBOT_HEADS_BLURBS = {
+    "idle": "The resting robot: slow blinks and the odd glance.",
+    "thinking": "A pondering LED face with an amber antenna light.",
+    "searching": "A scan line sweeps the robot's LED face; the antenna glows blue.",
+    "listening": "An attentive face with a green antenna light.",
+    "speaking": "The robot's LED mouth animates as it talks.",
+    "working": "A focused face with a blue antenna light.",
+    "happy": "The robot beams and bounces.",
+    "error": "A crossed-out face and a red antenna light.",
+    "sleeping": "The robot dozes with its screen dimmed.",
+}
+
+
 def description_for(family: str, name: str, upstream: str) -> str:
     if family == "loading_dev" and name in LOADING_DEV_BLURBS:
         return LOADING_DEV_BLURBS[name]
@@ -777,6 +840,8 @@ def description_for(family: str, name: str, upstream: str) -> str:
         return THINKING_ORBS_BLURBS[name]
     if family == "ai_spinner":
         return f"The {name} canvas style set from @x-mesh/ai-spinner, with nine states."
+    if family == "robot_heads":
+        return f"Robot head, {name} state. " + ROBOT_HEADS_BLURBS[name]
     return f"The {name} loader from {upstream}, as a Dash component."
 
 
@@ -858,7 +923,7 @@ def sent_values(family: str, name: str, values: dict[str, Any]) -> dict[str, Any
     # loadersz color/hue are palette overrides. Sending the gallery accent
     # would recolour every state and make the hue control a no-op.
     # thinking-orbs is stock grey until tinted, so its color is sent only once set.
-    keep = frozenset({"size"}) if family in ("loadersz", "thinking_orbs", "ai_spinner") else ALWAYS_SENT
+    keep = frozenset({"size"}) if family in ("loadersz", "thinking_orbs", "ai_spinner", "robot_heads") else ALWAYS_SENT
     return {
         k: v
         for k, v in values.items()
@@ -916,6 +981,8 @@ def call_signature(family: str, name: str) -> tuple[str, dict[str, Any]]:
         return f"dlc.{family}.Orb", {"state": name}
     if family == "ai_spinner":
         return f"dlc.{family}.Spinner", {"set": name}
+    if family == "robot_heads":
+        return f"dlc.{family}.RobotHead", {"state": name}
     return f"dlc.{family}.{name}", {}
 
 
@@ -943,6 +1010,8 @@ OVERVIEW_SCALE: dict[tuple[str, str], float] = {
 OVERVIEW_SIZE: dict[tuple[str, str], dict[str, Any]] = {
     **_for("indicators", " ".join(n for n, _ in FAMILY_LOOKUP["indicators"][1]),
            {"size": "small"}),
+    # The head draws past its box (hops, glow, shadow): shrink it so the card's clip spares it.
+    **{("robot_heads", name): {"size": 72} for name in dlc.robot_heads.ROBOT_HEAD_STATES},
 }
 
 
@@ -1025,6 +1094,8 @@ MARK_SKIP = {
     *(("thinking_orbs", state) for state in dlc.thinking_orbs.ORB_STATES),
     # 72 more canvases that animate while the page is open.
     *(("ai_spinner", name) for name in dlc.ai_spinner.SET_NAMES),
+    # Canvas too, and a head's hops and glow reach far past a 20px slot.
+    *(("robot_heads", state) for state in dlc.robot_heads.ROBOT_HEAD_STATES),
 }
 
 
@@ -1444,6 +1515,22 @@ THINKING_ORBS_COPY = {
 }
 
 
+ROBOT_HEADS_COPY = {
+    "shape": "The head's outline. Every shape carries the same screen, ears and antenna.",
+    "size": (
+        "The box the robot rests in, in pixels. Hops, the antenna glow and the floor shadow draw "
+        "past it, so leave room around the component. Defaults to 160."
+    ),
+    "color": "Colour of the shell. Defaults to upstream's glossy blue.",
+    "trim_color": "Colour of the ears and the antenna's collar. Defaults to a pale steel.",
+    "screen_color": "Colour of the LEDs on the screen. Defaults to a cool white.",
+    "interactive": "The eyes and head follow the pointer, and a click makes the robot hop and spin.",
+    "antenna": "Show the antenna's stem and light. Off, the head grows to fill the room: suits small sizes.",
+    "floor_shadow": "Draw the soft shadow on the floor under the head.",
+    "seed": "0 to 1. Offsets the blinks and glances so a row of heads does not move in unison.",
+}
+
+
 def section_copy(family: str, prop: str) -> str:
     if family == "indicators" and prop == "size":
         return "A size token: small, medium or large."
@@ -1471,6 +1558,8 @@ def section_copy(family: str, prop: str) -> str:
         copy = AI_SPINNER_COPY.get(prop)
         if copy:
             return copy
+    if family == "robot_heads" and prop in ROBOT_HEADS_COPY:
+        return ROBOT_HEADS_COPY[prop]
     return PROP_SECTION_COPY.get(prop, f"Configurable `{prop}` for this wrapper.")
 
 

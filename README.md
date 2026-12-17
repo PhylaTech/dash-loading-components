@@ -1,7 +1,7 @@
 # dash-loading-components (`dlc`)
 
-Loading indicators for [Plotly Dash](https://dash.plotly.com), wrapping fourteen
-React spinner libraries, plus a family of our own, as one install. 546 components under stable namespaces,
+Loading indicators for [Plotly Dash](https://dash.plotly.com), wrapping fifteen
+React spinner libraries, plus a family of our own, as one install. 555 components under stable namespaces,
 with a common factory over the top so you can switch families without
 relearning each one's props.
 
@@ -44,7 +44,7 @@ dcc.Loading(children, custom_spinner=dlc.ldrs.Ring(size=48))
 Discover what is available at runtime:
 
 ```python
-dlc.list_libraries()          # ['loading_dev', 'ldrs', 'spinners', ..., 'gridora', 'loadersz', 'thinking_orbs', 'ai_spinner', 'lab']
+dlc.list_libraries()          # ['loading_dev', 'ldrs', 'spinners', ..., 'gridora', 'loadersz', 'thinking_orbs', 'ai_spinner', 'robot_heads', 'lab']
 dlc.list_spinners("ldrs")     # ['Ring', 'Helix', 'DotPulse', ...]
 dlc.list_spinners("loadersz") # ['working', 'searching', 'connecting', ...]
 ```
@@ -75,6 +75,7 @@ Dash 4.5 is on PyPI, so the dependency is `dash>=4.5.0`.
 | `loadersz` | [loadersz](https://www.npmjs.com/package/loadersz) | 160 |
 | `thinking_orbs` | [thinking-orbs](https://www.npmjs.com/package/thinking-orbs) | 9 |
 | `ai_spinner` | [@x-mesh/ai-spinner](https://www.npmjs.com/package/@x-mesh/ai-spinner) | 72 |
+| `robot_heads` | [robot-heads](https://www.npmjs.com/package/robot-heads) | 9 |
 | `lab` | PhylaTech originals (SVG, no upstream package) | 2 |
 
 ## Flip-dot presets
@@ -207,6 +208,34 @@ dlc.ai_spinner.Spinner(set="bloom", state="composing", size=32, color="#417add",
   nothing offscreen and one still frame under `prefers-reduced-motion`.
 - All 72 sets are in the one bundle (about 170 kB minified, 57 kB gzipped more than
   without), so there is nothing to load per set.
+
+## Agent status robots
+
+robot-heads draws a glossy TV-headed robot on a plain 2D canvas whose LED face shows
+what an agent is doing. `dlc.robot_heads.RobotHead` takes one of four `shape` values
+(`rectangle`, `square`, `circle`, `hexagon`) and one of nine `state` values (`idle`,
+`thinking`, `searching`, `listening`, `speaking`, `working`, `happy`, `error`,
+`sleeping`). Changing `state` from a callback plays a short glitch and cross-fade.
+
+```python
+dlc.robot_heads.RobotHead(state="thinking")
+dlc.robot_heads.RobotHead(state="happy", shape="hexagon", color="#16a34a", rate=1.5)
+```
+
+- **The head draws past its `size` box.** Hops, the antenna glow and the floor shadow
+  reach outside it without taking part in layout, so leave headroom around the
+  component and avoid an `overflow: hidden` parent that hugs it. `size` defaults to 160.
+- `color` is the shell, `trim_color` the ears and antenna collar, `screen_color` the
+  LEDs; leave them off for upstream's blue, steel and cool white.
+- `interactive` (default on) follows the pointer and hops and spins on click; turn it
+  off for a status light that should sit still. `antenna=False` and
+  `floor_shadow=False` trim the extras for small sizes; `seed` (0 to 1) offsets blinks
+  so a row of heads does not move in unison.
+- `rate` is upstream's `speed` and `playing=False` freezes the frame (upstream
+  `paused`). It honours `prefers-reduced-motion`.
+- The state names `thinking`, `searching`, `working` and `listening` also exist in
+  `thinking_orbs` and `loadersz`; always address them through the family
+  (`dlc.robot_heads.RobotHead(state=...)`).
 
 Every component is also exported prefixed at the top level
 (`dlc.LoadingDevArc`, `dlc.LdrsRing`) for Dash callbacks that want a flat name.

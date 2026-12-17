@@ -75,10 +75,10 @@ return Object.fromEntries([...document.querySelectorAll('[data-probe]')].map((e)
 # react-spinners' GridLoader draws random delays; pin them so two renders agree.
 SEEDED = "<head><script>Math.random = () => 0.5</script>"
 
-# m3, loadersz and thinking_orbs draw on a canvas from requestAnimationFrame,
-# so there is no DOM state to compare. The last two can be frozen, so they have
+# m3, loadersz, thinking_orbs and robot_heads draw on a canvas from requestAnimationFrame,
+# so there is no DOM state to compare. All but m3 can be frozen, so they have
 # their own pixel checks below; m3 cannot.
-UNINSPECTABLE_FAMILIES = {"m3", "loadersz", "thinking_orbs", "ai_spinner"}
+UNINSPECTABLE_FAMILIES = {"m3", "loadersz", "thinking_orbs", "ai_spinner", "robot_heads"}
 
 # Props that change behaviour but not a frame: an accessible name, and a class
 # that only does something once the page defines it.
@@ -134,7 +134,7 @@ def _changed(family, name, prop, value):
     spec = gallery.prop_spec(family, prop, name) or {"kind": "text"}
     if prop == "size":
         return "large" if family == "indicators" else 96
-    if prop in ("color", "secondary_color", "text_color", "container_color"):
+    if prop in ("color", "secondary_color", "text_color", "container_color", "trim_color", "screen_color"):
         return "#123456"
     if prop == "className":
         return "opacity-40"
@@ -267,3 +267,17 @@ def test_every_ai_spinner_control_changes_the_canvas(dash_duo):
     playing is checked in test_contract.py."""
     offered = _check_canvas_controls(dash_duo, "ai_spinner", AI_SPINNER_SAMPLE, {"playing"})
     assert {"state", "size", "color", "rate", "theme"} <= offered, offered
+
+
+ROBOT_HEADS_SAMPLE = ["idle", "thinking", "happy", "error"]
+
+
+def test_every_robot_heads_control_changes_the_canvas(dash_duo):
+    """Every control the page offers moves a paused frame, except three that
+    upstream's static paused pose cannot show: interactive acts on pointer
+    events, and rate and seed only shape how a live head moves (rate is checked
+    in test_contract.py)."""
+    offered = _check_canvas_controls(
+        dash_duo, "robot_heads", ROBOT_HEADS_SAMPLE, {"playing", "interactive", "rate", "seed"})
+    assert {"shape", "size", "color", "trim_color", "screen_color", "antenna",
+            "floor_shadow"} <= offered, offered
