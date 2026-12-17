@@ -11,6 +11,12 @@
   --dlc-toc-w: 200px;
 }
 
+/* Mantine's dimmed text (gray-6 / dark-2) is 3.4:1 on white and 4:1 on the dark
+   surface; WCAG AA wants 4.5:1. Same hues, one step stronger. */
+:root:root[data-mantine-color-scheme] { --mantine-color-dimmed: light-dark(#5c636a, #a9afb6); }
+/* Links inside running text cannot rely on color alone. */
+.dlc-footer a, .dlc-hero-lede a, p a { text-decoration: underline; }
+
 html {
   /* macOS renders text heavier than intended without this. */
   -webkit-font-smoothing: antialiased;
@@ -197,7 +203,7 @@ html[data-mac] .dlc-mod-other, html:not([data-mac]) .dlc-mod-mac { display: none
 /* Hero carousel: snippet beside the loader it builds, one featured loader
    at a time; slides are stacked and swapped by assets/gallery.js. */
 .dlc-hero-carousel { max-width: 920px; }
-.dlc-carousel { position: relative; overflow: hidden; }
+.dlc-carousel { position: relative; overflow: hidden; min-height: 176px; }
 .dlc-slide {
   display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 12px; align-items: stretch;
   min-height: 176px;
@@ -271,6 +277,7 @@ html[data-mac] .dlc-mod-other, html:not([data-mac]) .dlc-mod-mac { display: none
   transition-property: border-color, box-shadow, translate;
   transition-duration: 150ms; transition-timing-function: ease-out;
 }
+.dlc-ghost { background: transparent; border-style: dashed; opacity: .5; }
 .dlc-card:hover {
   border-color: var(--dlc-accent);
   box-shadow: 0 0 0 3px light-dark(rgb(253 126 20 / 0.12), rgb(253 126 20 / 0.18));

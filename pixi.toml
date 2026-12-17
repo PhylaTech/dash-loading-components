@@ -13,6 +13,7 @@ nodejs = ">=22"
 dash = { version = ">=4.5.0", extras = ["dev", "testing"] }
 black = "*"
 gunicorn = "*"
+flask-compress = "*"
 dash-loading-components = { path = ".", editable = true }
 dash-mantine-components = ">=3.1.0, <4"
 dash-iconify = ">=0.1.2, <0.2"
