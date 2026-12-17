@@ -8,6 +8,7 @@ and `size` are honoured, and that `start_at` picks the frozen frame.
 from __future__ import annotations
 
 import dash
+import pytest
 from dash import Dash, html
 
 import dash_loading_components as dlc
@@ -94,16 +95,17 @@ def _start(dash_duo, probes, wait_ms=800):
     return app
 
 
-def test_every_set_paints(dash_duo):
+@pytest.mark.parametrize("chunk", range(0, 72, 12))
+def test_every_set_paints(dash_duo, chunk):
     """No set may be blank in any state: a non-rendering set must fail here,
     not ship in the gallery. Each is drawn paused at a few times, since a
     loop can legitimately be empty at one instant (glyph/connecting at 1.4 s)."""
     times = (0.4, 1.4, 2.4, 3.4)
     probes = [
         (f"{s}/{st}@{t}", dlc.ai_spinner.Spinner(set=s, state=st, playing=False, start_at=t))
-        for s in ai_spinner.SET_NAMES for st in ai_spinner.STATES for t in times
+        for s in ai_spinner.SET_NAMES[chunk:chunk + 12] for st in ai_spinner.STATES for t in times
     ]
-    _start(dash_duo, probes, wait_ms=4000)
+    _start(dash_duo, probes, wait_ms=1500)
     found = dash_duo.driver.execute_script(PROBE)
     painted = {}
     for key, v in found.items():
