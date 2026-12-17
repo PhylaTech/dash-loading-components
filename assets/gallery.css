@@ -196,19 +196,24 @@ html[data-mac] .dlc-mod-other, html:not([data-mac]) .dlc-mod-mac { display: none
 }
 .dlc-hero-title span { color: var(--mantine-color-dimmed); }
 .dlc-hero-lede { margin: 16px 0 24px; }
-.dlc-install { margin-bottom: 12px; }
+.dlc-install-slot { min-height: 42px; margin-bottom: 12px; }
 .dlc-install, .dlc-hero-code {
   border: 1px solid var(--dlc-border); border-radius: var(--mantine-radius-md);
 }
 /* Hero carousel: snippet beside the loader it builds, one featured loader
    at a time; slides are stacked and swapped by assets/gallery.js. */
 .dlc-hero-carousel { max-width: 920px; }
-.dlc-carousel { position: relative; overflow: hidden; min-height: 176px; }
+.dlc-carousel { position: relative; overflow: hidden; display: grid; }
+/* Every slide sits in the one grid cell, hidden ones only invisible, so the
+   carousel is as tall as its tallest slide from the first paint. At phone
+   width the snippets wrap to different heights and the page below would
+   otherwise jump on every slide change. */
+.dlc-carousel > .dlc-slide { grid-area: 1 / 1; }
 .dlc-slide {
   display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 12px; align-items: stretch;
   min-height: 176px;
 }
-.dlc-slide[hidden] { display: none; }
+.dlc-slide[hidden] { display: grid; visibility: hidden; }
 .dlc-slide.is-entering { animation: dlc-slide-in-x 420ms cubic-bezier(0.2, 0, 0, 1); }
 /* Exits softer than enters: shorter travel, shorter time. */
 .dlc-slide.is-leaving { position: absolute; inset: 0; animation: dlc-slide-out-x 300ms cubic-bezier(0.2, 0, 0, 1) forwards; }
