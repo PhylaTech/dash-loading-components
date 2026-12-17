@@ -1,5 +1,28 @@
 # Changelog
 
+## [0.1.5](https://github.com/PhylaTech/dash-loading-components/compare/0.1.4...0.1.5) (2026-12-17)
+
+
+### Features
+
+* add agent_orbs family ([#56](https://github.com/PhylaTech/dash-loading-components/issues/56)) ([14c6821](https://github.com/PhylaTech/dash-loading-components/commit/14c6821415dac0c5545f1c825de9ed5d46d112d7))
+* add ai_spinner family ([#53](https://github.com/PhylaTech/dash-loading-components/issues/53)) ([319556a](https://github.com/PhylaTech/dash-loading-components/commit/319556a3330f5dee6ce606a6eabc00c2040bc933))
+* add robot_heads family ([#54](https://github.com/PhylaTech/dash-loading-components/issues/54)) ([ec73a8c](https://github.com/PhylaTech/dash-loading-components/commit/ec73a8c40d0c7451b3ce5935e190a41bf7799103))
+* add withicons family ([#55](https://github.com/PhylaTech/dash-loading-components/issues/55)) ([8705744](https://github.com/PhylaTech/dash-loading-components/commit/8705744ff055faf70e94524b684724d7b1e13725))
+
+
+### Bug Fixes
+
+* **deps:** require the stable dash&gt;=4.5.0 ([d0f10ae](https://github.com/PhylaTech/dash-loading-components/commit/d0f10aecc25608417a8dbe67eac30a72adc5490d))
+* **epic,premium:** stop leaking style-only props onto the DOM ([87bbec5](https://github.com/PhylaTech/dash-loading-components/commit/87bbec5aa3a964329531dafe3b797210a3fcb359))
+* require stable dash&gt;=4.5.0 and stop epic/premium props leaking to the DOM ([154aaeb](https://github.com/PhylaTech/dash-loading-components/commit/154aaeb911f17643df8ab7fcbd490bf86b9dfb7d))
+
+
+### Performance Improvements
+
+* **gallery:** compress responses, cache assets, fill overview families on scroll ([#57](https://github.com/PhylaTech/dash-loading-components/issues/57)) ([50809ed](https://github.com/PhylaTech/dash-loading-components/commit/50809ed295197a36f167b2f28e11edf597e44db9))
+* **gallery:** slimmer header brand mark, steadier hero layout ([#58](https://github.com/PhylaTech/dash-loading-components/issues/58)) ([171b7cd](https://github.com/PhylaTech/dash-loading-components/commit/171b7cd1ea186cc1ba798b7b653b75e4df97a626))
+
 ## [0.1.4](https://github.com/PhylaTech/dash-loading-components/compare/0.1.3...0.1.4) (2026-10-16)
 
 
