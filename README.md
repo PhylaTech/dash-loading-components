@@ -1,7 +1,7 @@
 # dash-loading-components (`dlc`)
 
-Loading indicators for [Plotly Dash](https://dash.plotly.com), wrapping fifteen
-React spinner libraries, plus a family of our own, as one install. 555 components under stable namespaces,
+Loading indicators for [Plotly Dash](https://dash.plotly.com), wrapping sixteen
+React spinner libraries, plus a family of our own, as one install. 605 components under stable namespaces,
 with a common factory over the top so you can switch families without
 relearning each one's props.
 
@@ -44,7 +44,7 @@ dcc.Loading(children, custom_spinner=dlc.ldrs.Ring(size=48))
 Discover what is available at runtime:
 
 ```python
-dlc.list_libraries()          # ['loading_dev', 'ldrs', 'spinners', ..., 'gridora', 'loadersz', 'thinking_orbs', 'ai_spinner', 'robot_heads', 'lab']
+dlc.list_libraries()          # ['loading_dev', 'ldrs', 'spinners', ..., 'gridora', 'loadersz', 'thinking_orbs', 'ai_spinner', 'robot_heads', 'withicons', 'lab']
 dlc.list_spinners("ldrs")     # ['Ring', 'Helix', 'DotPulse', ...]
 dlc.list_spinners("loadersz") # ['working', 'searching', 'connecting', ...]
 ```
@@ -76,6 +76,7 @@ Dash 4.5 is on PyPI, so the dependency is `dash>=4.5.0`.
 | `thinking_orbs` | [thinking-orbs](https://www.npmjs.com/package/thinking-orbs) | 9 |
 | `ai_spinner` | [@x-mesh/ai-spinner](https://www.npmjs.com/package/@x-mesh/ai-spinner) | 72 |
 | `robot_heads` | [robot-heads](https://www.npmjs.com/package/robot-heads) | 9 |
+| `withicons` | [@withicons/loaders](https://www.npmjs.com/package/@withicons/loaders) | 50 |
 | `lab` | PhylaTech originals (SVG, no upstream package) | 2 |
 
 ## Flip-dot presets
@@ -236,6 +237,29 @@ dlc.robot_heads.RobotHead(state="happy", shape="hexagon", color="#16a34a", rate=
 - The state names `thinking`, `searching`, `working` and `listening` also exist in
   `thinking_orbs` and `loadersz`; always address them through the family
   (`dlc.robot_heads.RobotHead(state=...)`).
+
+## Illustrated loaders
+
+@withicons/loaders draws 50 small pictures in motion (`coffee`, `rocket`,
+`newton-cradle`, `diya`, `gears`...) as inline SVG animated with CSS.
+`dlc.withicons.Loader` renders any of them; the name is a prop, so there is no
+`dlc.withicons.coffee`. `spinner`, `ripple`, `orbit` and `dots-wave` also exist
+in other families, so qualify them as `dlc.withicons`.
+
+```python
+dlc.withicons.Loader(name="coffee", variant="duo", size=64)
+dlc.withicons.Morph(items=["loader:spinner", "check-circle"], effect="zoom")
+```
+
+- **Four of upstream's 34 art styles.** Each extra style is about 0.3 to 0.4 MB of
+  SVG in the bundle (upstream's whole `dist` is 83 MB), so `variant` offers `line`
+  (default), `duo`, `sketch` and `pixel`.
+- `rate` is upstream's `speed` (a multiplier), `playing=False` freezes it (upstream
+  `paused`), and `color` is the ink (unset keeps `currentColor`).
+- **`Morph` needs the network for plain icon names.** `items=["file", "cloud-upload"]`
+  fetches those icons from cdn.jsdelivr.net when it renders; `"loader:<name>"` items
+  use the bundled loaders and work offline. Upstream's `done()` completion call is
+  not wrapped.
 
 Every component is also exported prefixed at the top level
 (`dlc.LoadingDevArc`, `dlc.LdrsRing`) for Dash callbacks that want a flat name.

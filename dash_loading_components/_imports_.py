@@ -114,6 +114,8 @@ from .SpinnersReactSpinnerRound import SpinnersReactSpinnerRound
 from .SpinnersReactSpinnerRoundFilled import SpinnersReactSpinnerRoundFilled
 from .SpinnersReactSpinnerRoundOutlined import SpinnersReactSpinnerRoundOutlined
 from .ThinkingOrbsOrb import ThinkingOrbsOrb
+from .WithiconsLoader import WithiconsLoader
+from .WithiconsMorph import WithiconsMorph
 
 __all__ = [
     "AiSpinnerSpinner",
@@ -231,5 +233,7 @@ __all__ = [
     "SpinnersReactSpinnerRound",
     "SpinnersReactSpinnerRoundFilled",
     "SpinnersReactSpinnerRoundOutlined",
-    "ThinkingOrbsOrb"
+    "ThinkingOrbsOrb",
+    "WithiconsLoader",
+    "WithiconsMorph"
 ]

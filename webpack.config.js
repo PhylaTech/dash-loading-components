@@ -64,7 +64,7 @@ module.exports = (env, argv) => {
             rules: [
                 {
                     test: /\.m?jsx?$/,
-                    exclude: /node_modules\/(?!(loading-dev|ldrs|loadersz|spinners-react|react-loader-spinner|premium-react-loaders|react-loading-indicators|react-epic-spinners|@alerix\/m3-loading-indicator|react-spinners|gridora|thinking-orbs|@x-mesh\/ai-spinner|robot-heads)\/)/,
+                    exclude: /node_modules\/(?!(loading-dev|ldrs|loadersz|spinners-react|react-loader-spinner|premium-react-loaders|react-loading-indicators|react-epic-spinners|@alerix\/m3-loading-indicator|react-spinners|gridora|thinking-orbs|@x-mesh\/ai-spinner|robot-heads|@withicons\/loaders)\/)/,
                     resolve: {
                         fullySpecified: false,
                     },
@@ -110,6 +110,15 @@ module.exports = (env, argv) => {
             }
         },
         plugins: [
+            // @withicons/loaders loads 33 art styles through
+            // import('./styles/' + name + '.js') (~27 MB). Only `line` stays
+            // behind that import; the styles we offer are imported statically.
+            new webpack.ContextReplacementPlugin(
+                /@withicons[\\/]loaders[\\/]dist[\\/]styles$/,
+                (context) => {
+                    context.regExp = /^\.\/line\.js$/;
+                }
+            ),
             new WebpackDashDynamicImport(),
         ]
     }

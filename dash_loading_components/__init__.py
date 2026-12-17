@@ -88,7 +88,7 @@ for _component in __all__:
 
 
 # Family namespaces (short names): dlc.loading_dev.Arc, dlc.spinners.ClipLoader, …
-from . import loading_dev, ldrs, spinners, spinners_react, loader_spinner, premium, indicators, m3, epic, flicker, gridora, loadersz, thinking_orbs, ai_spinner, robot_heads, lab
+from . import loading_dev, ldrs, spinners, spinners_react, loader_spinner, premium, indicators, m3, epic, flicker, gridora, loadersz, thinking_orbs, ai_spinner, robot_heads, withicons, lab
 
 from .registry import list_libraries, list_spinners
 
@@ -108,6 +108,7 @@ __all__ = list(__all__) + [
     "thinking_orbs",
     "ai_spinner",
     "robot_heads",
+    "withicons",
     "lab",
     "list_libraries",
     "list_spinners",
