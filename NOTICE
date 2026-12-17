@@ -52,6 +52,12 @@ Notable upstream projects (non-exhaustive; see inventory for pins and status):
     listening) overlap with thinking-orbs and loadersz in wording only; the three
     are independent implementations. The playground's Open Runde font is not in
     the package and is not used.
+  - @withicons/loaders (withevergrow/withicons) -- MIT, Copyright 2026 with icons
+    contributors. 50 illustrated SVG loaders plus icon morph sequences, wrapped as
+    dlc.withicons.Loader and dlc.withicons.Morph. Four of its 34 art styles are
+    bundled (line, duo, sketch, pixel); Morph fetches plain icon names from
+    cdn.jsdelivr.net at runtime. Several loader names (spinner, ripple, orbit,
+    dots-wave) repeat other families; the drawings are independent.
   - dlc.lab is PhylaTech's own work (MIT, this repo): two SVG spinners, HplcTrace
     and WellPlate. No third-party code or assets.
 

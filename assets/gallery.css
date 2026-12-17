@@ -44,6 +44,7 @@ p { text-wrap: pretty; }
 .dlc-icon-thinking_orbs { --dlc-icon: url(icons/thinking_orbs.svg); }
 .dlc-icon-ai_spinner { --dlc-icon: url(icons/ai_spinner.svg); }
 .dlc-icon-robot_heads { --dlc-icon: url(icons/robot_heads.svg); }
+.dlc-icon-withicons { --dlc-icon: url(icons/withicons.svg); }
 .dlc-icon-lab { --dlc-icon: url(icons/lab.svg); }
 .dlc-icon-overview { --dlc-icon: url(icons/overview.svg); }
 .dlc-icon-credits { --dlc-icon: url(icons/credits.svg); }

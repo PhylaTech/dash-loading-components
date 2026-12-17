@@ -447,6 +447,15 @@ ROBOT_HEADS_SPECS: dict[str, dict[str, Any]] = {
 }
 
 
+# @withicons/loaders knobs: the art styles this build ships, and an accessible
+# name that upstream defaults to "Loading".
+WITHICONS_SPECS: dict[str, dict[str, Any]] = {
+    "variant": {"kind": "enum", "options": list(dlc.withicons.VARIANTS),
+                "labels": {v: v.capitalize() for v in dlc.withicons.VARIANTS}, "default": "line"},
+    "label": {"kind": "text", "default": "", "placeholder": "Loading"},
+}
+
+
 def prop_spec(family: str, prop: str, name: str | None = None) -> dict[str, Any] | None:
     """Resolve control metadata for one prop of one spinner."""
     if family == "ai_spinner" and prop in AI_SPINNER_SPECS:
@@ -457,6 +466,8 @@ def prop_spec(family: str, prop: str, name: str | None = None) -> dict[str, Any]
         return ROBOT_HEADS_SPECS[prop]
     if family == "robot_heads" and prop == "aria_label":
         return {"kind": "text", "default": "", "placeholder": f"Robot, {name}"}
+    if family == "withicons" and prop in WITHICONS_SPECS:
+        return WITHICONS_SPECS[prop]
     if family == "thinking_orbs" and prop in THINKING_ORBS_SPECS:
         return THINKING_ORBS_SPECS[prop]
     if family == "thinking_orbs" and prop == "aria_label":
@@ -569,6 +580,9 @@ IGNORED_PROPS.update({("ai_spinner", name): frozenset({"set", "start_at", "decor
 IGNORED_PROPS.update({("robot_heads", name): frozenset({"state"}) for name in dlc.robot_heads.ROBOT_HEAD_STATES})
 # The error face is always red, whatever screen_color says.
 IGNORED_PROPS[("robot_heads", "error")] = frozenset({"state", "screen_color"})
+# And withicons: a page is one named loader. `label` only renames it for screen
+# readers, which paints nothing to compare.
+IGNORED_PROPS.update({("withicons", name): frozenset({"name", "label"}) for name in dlc.withicons.LOADERS})
 
 
 # Where a spinner's own default differs from the family-wide PROP_SPECS one.
@@ -637,6 +651,7 @@ FAMILY_PROP_ORDER = {
         "shape", "size", "color", "trim_color", "screen_color", "rate", "playing",
         "interactive", "antenna", "floor_shadow", "seed", "aria_label", "className",
     ],
+    "withicons": ["size", "color", "rate", "playing", "variant", "className"],
 }
 
 
@@ -756,6 +771,18 @@ UPSTREAM_CREDITS = [
         "status": "mvp",
     },
     {
+        "family": "withicons", "npm": "@withicons/loaders", "version": "0.6.0", "spdx": "MIT",
+        "homepage": "https://withicons.com/loaders.html",
+        "repo": "https://github.com/withevergrow/withicons",
+        "blurb": (
+            "Fifty illustrated SVG loaders, small pictures in motion: coffee, rocket, newton-cradle, "
+            "diya and more, in four of upstream's 34 art styles. Several names (spinner, ripple, orbit, "
+            "dots-wave) also exist in other families; the drawings differ. "
+            "dlc.withicons.Loader(name=...) and dlc.withicons.Morph(items=...)."
+        ),
+        "status": "mvp",
+    },
+    {
         "family": "lab", "npm": "dash-loading-components", "version": "0.1.2", "spdx": "MIT",
         "homepage": "https://github.com/PhylaTech/dash-loading-components",
         "repo": "https://github.com/PhylaTech/dash-loading-components",
@@ -842,6 +869,8 @@ def description_for(family: str, name: str, upstream: str) -> str:
         return f"The {name} canvas style set from @x-mesh/ai-spinner, with nine states."
     if family == "robot_heads":
         return f"Robot head, {name} state. " + ROBOT_HEADS_BLURBS[name]
+    if family == "withicons":
+        return f"The illustrated {name} loader from @withicons/loaders, drawn as an inline SVG."
     return f"The {name} loader from {upstream}, as a Dash component."
 
 
@@ -983,6 +1012,8 @@ def call_signature(family: str, name: str) -> tuple[str, dict[str, Any]]:
         return f"dlc.{family}.Spinner", {"set": name}
     if family == "robot_heads":
         return f"dlc.{family}.RobotHead", {"state": name}
+    if family == "withicons":
+        return f"dlc.{family}.Loader", {"name": name}
     return f"dlc.{family}.{name}", {}
 
 
@@ -1096,6 +1127,8 @@ MARK_SKIP = {
     *(("ai_spinner", name) for name in dlc.ai_spinner.SET_NAMES),
     # Canvas too, and a head's hops and glow reach far past a 20px slot.
     *(("robot_heads", state) for state in dlc.robot_heads.ROBOT_HEAD_STATES),
+    # Pictures, not marks: at 22px a coffee cup is a smudge.
+    *(("withicons", name) for name in dlc.withicons.LOADERS),
 }
 
 
@@ -1550,6 +1583,9 @@ def section_copy(family: str, prop: str) -> str:
     if family == "loadersz" and prop == "color":
         return ("A CSS colour that recolours every particle. Empty keeps the loader's "
                 "native palette. When set, it overrides hue.")
+    if family == "withicons" and prop == "variant":
+        return ("The art style. Upstream has 34; this build ships line (outlined), duo, sketch and "
+                "pixel to keep the bundle small.")
     if family == "thinking_orbs":
         copy = THINKING_ORBS_COPY.get(prop)
         if copy:

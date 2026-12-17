@@ -25,6 +25,7 @@ from . import (
     spinners,
     spinners_react,
     thinking_orbs,
+    withicons,
 )
 
 FAMILIES: list[tuple[str, str, list[tuple[str, Callable]]]] = [
@@ -222,6 +223,12 @@ FAMILIES: list[tuple[str, str, list[tuple[str, Callable]]]] = [
         "robot-heads",
         [(s, lambda state=s, **kw: robot_heads.RobotHead(state=state, **kw))
          for s in robot_heads.ROBOT_HEAD_STATES],
+    ),
+    (
+        "withicons",
+        "@withicons/loaders",
+        [(n, lambda name=n, **kw: withicons.Loader(name=name, **kw))
+         for n in withicons.LOADERS],
     ),
     (
         "lab",
