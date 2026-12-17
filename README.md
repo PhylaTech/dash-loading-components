@@ -1,7 +1,7 @@
 # dash-loading-components (`dlc`)
 
-Loading indicators for [Plotly Dash](https://dash.plotly.com), wrapping sixteen
-React spinner libraries, plus a family of our own, as one install. 605 components under stable namespaces,
+Loading indicators for [Plotly Dash](https://dash.plotly.com), wrapping seventeen
+React spinner libraries, plus a family of our own, as one install. 614 components under stable namespaces,
 with a common factory over the top so you can switch families without
 relearning each one's props.
 
@@ -44,7 +44,7 @@ dcc.Loading(children, custom_spinner=dlc.ldrs.Ring(size=48))
 Discover what is available at runtime:
 
 ```python
-dlc.list_libraries()          # ['loading_dev', 'ldrs', 'spinners', ..., 'gridora', 'loadersz', 'thinking_orbs', 'ai_spinner', 'robot_heads', 'withicons', 'lab']
+dlc.list_libraries()          # ['loading_dev', 'ldrs', 'spinners', ..., 'gridora', 'loadersz', 'thinking_orbs', 'ai_spinner', 'robot_heads', 'withicons', 'agent_orbs', 'lab']
 dlc.list_spinners("ldrs")     # ['Ring', 'Helix', 'DotPulse', ...]
 dlc.list_spinners("loadersz") # ['working', 'searching', 'connecting', ...]
 ```
@@ -77,6 +77,7 @@ Dash 4.5 is on PyPI, so the dependency is `dash>=4.5.0`.
 | `ai_spinner` | [@x-mesh/ai-spinner](https://www.npmjs.com/package/@x-mesh/ai-spinner) | 72 |
 | `robot_heads` | [robot-heads](https://www.npmjs.com/package/robot-heads) | 9 |
 | `withicons` | [@withicons/loaders](https://www.npmjs.com/package/@withicons/loaders) | 50 |
+| `agent_orbs` | [@yogesharc/thinking-orbs](https://www.npmjs.com/package/@yogesharc/thinking-orbs) | 9 |
 | `lab` | PhylaTech originals (SVG, no upstream package) | 2 |
 
 ## Flip-dot presets
@@ -260,6 +261,29 @@ dlc.withicons.Morph(items=["loader:spinner", "check-circle"], effect="zoom")
   fetches those icons from cdn.jsdelivr.net when it renders; `"loader:<name>"` items
   use the bundled loaders and work offline. Upstream's `done()` completion call is
   not wrapped.
+## SVG agent orbs
+
+`dlc.agent_orbs.Orb` wraps [@yogesharc/thinking-orbs](https://thinkingorbs.com),
+which is unrelated to the `thinking-orbs` package behind `dlc.thinking_orbs` despite the name. It draws
+nine agent states as SVG dots in the page's text color at any pixel size:
+`idle`, `working`, `reasoning`, `searching`, `background`, `using`, `retrying`,
+`compacting` and `waiting`.
+
+```python
+dlc.agent_orbs.Orb(state="reasoning", size=32)
+dlc.agent_orbs.Orb(state="using", variant="scroll", direction="down", color="#f97316")
+dlc.agent_orbs.Orb(state="working", shape="cube", render="halftone", rate=1.5)
+```
+
+- `variant` picks a look of the state (`using` has `tap`, `scroll`, `type`, `zoom`,
+  `snap` and `record`; `compacting` has `squeeze` and `fuse`; most others have one).
+- `shape` (`sphere`, `cube`, `octahedron`, `tetrahedron`, `torus`) and `render`
+  (`circles`, `dashes`, `squares`, `crosses`, `mesh`, `halftone`, `lines`,
+  `verticalLines`) are strings here, mapped to upstream's objects. Not every state
+  suits every shape or render; the gallery offers only combinations it has tested.
+- `color` is any CSS color and unset inherits the text color. `size` defaults to
+  upstream's 20. `density`, `dot_size`, `tilt` and `direction` pass through;
+  `rate` is upstream's `speed` and `playing=False` its `paused`.
 
 Every component is also exported prefixed at the top level
 (`dlc.LoadingDevArc`, `dlc.LdrsRing`) for Dash callbacks that want a flat name.

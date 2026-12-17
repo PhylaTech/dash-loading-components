@@ -1,3 +1,4 @@
+from .AgentOrbsOrb import AgentOrbsOrb
 from .AiSpinnerSpinner import AiSpinnerSpinner
 from .EpicAtomSpinner import EpicAtomSpinner
 from .EpicFlowerSpinner import EpicFlowerSpinner
@@ -118,6 +119,7 @@ from .WithiconsLoader import WithiconsLoader
 from .WithiconsMorph import WithiconsMorph
 
 __all__ = [
+    "AgentOrbsOrb",
     "AiSpinnerSpinner",
     "EpicAtomSpinner",
     "EpicFlowerSpinner",

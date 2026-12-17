@@ -64,7 +64,7 @@ module.exports = (env, argv) => {
             rules: [
                 {
                     test: /\.m?jsx?$/,
-                    exclude: /node_modules\/(?!(loading-dev|ldrs|loadersz|spinners-react|react-loader-spinner|premium-react-loaders|react-loading-indicators|react-epic-spinners|@alerix\/m3-loading-indicator|react-spinners|gridora|thinking-orbs|@x-mesh\/ai-spinner|robot-heads|@withicons\/loaders)\/)/,
+                    exclude: /node_modules\/(?!(loading-dev|ldrs|loadersz|spinners-react|react-loader-spinner|premium-react-loaders|react-loading-indicators|react-epic-spinners|@alerix\/m3-loading-indicator|react-spinners|gridora|thinking-orbs|@x-mesh\/ai-spinner|robot-heads|@withicons\/loaders|@yogesharc\/thinking-orbs)\/)/,
                     resolve: {
                         fullySpecified: false,
                     },

@@ -40,8 +40,8 @@ Notable upstream projects (non-exhaustive; see inventory for pins and status):
     describe common AI/agent activity verbs. No code or assets are copied.
   - thinking-orbs (Jakubantalik/Libraries.dev) -- MIT. Nine dotted-sphere canvas
     orbs for AI and agent status, wrapped as dlc.thinking_orbs.Orb. Not to be
-    confused with the unrelated @yogesharc/thinking-orbs package, which is not
-    wrapped.
+    confused with the unrelated @yogesharc/thinking-orbs package, which is
+    wrapped separately as dlc.agent_orbs.
   - @x-mesh/ai-spinner (x-mesh/ai-spinner) -- MIT. 72 canvas style sets for nine
     AI-activity states, wrapped as dlc.ai_spinner.Spinner. Its state names match
     thinking-orbs and loadersz; the three are independently implemented. No
@@ -58,6 +58,12 @@ Notable upstream projects (non-exhaustive; see inventory for pins and status):
     bundled (line, duo, sketch, pixel); Morph fetches plain icon names from
     cdn.jsdelivr.net at runtime. Several loader names (spinner, ripple, orbit,
     dots-wave) repeat other families; the drawings are independent.
+  - @yogesharc/thinking-orbs (Yogesh) -- MIT. Tintable SVG agent-status orbs
+    (nine states, 23 variants, five shapes, eight render styles), wrapped as
+    dlc.agent_orbs.Orb. Despite the name it is unrelated to the thinking-orbs
+    package behind dlc.thinking_orbs: a different author, a different
+    implementation (SVG, not canvas) and a different set of states. No code or
+    assets are copied.
   - dlc.lab is PhylaTech's own work (MIT, this repo): two SVG spinners, HplcTrace
     and WellPlate. No third-party code or assets.
 
