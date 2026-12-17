@@ -2132,11 +2132,14 @@ _COLOR_SCHEME_BOOTSTRAP = (
 app.index_string = app.index_string.replace("<html>", '<html lang="en">', 1).replace(
     "<head>", "<head>" + _COLOR_SCHEME_BOOTSTRAP, 1)
 # Our mark instead of Dash's default favicon: the SVG, with the ICO first
-# for clients that ignore SVG icons (browsers take the last suitable link).
+# for clients that ignore SVG icons (browsers take the last suitable link),
+# and a 180px PNG for phone home screens. scripts/og_card.py renders the ICO
+# and the PNG from the SVG.
 app.index_string = app.index_string.replace(
     "{%favicon%}",
     '<link rel="icon" href="/assets/favicon.ico" sizes="any">'
-    '<link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">',
+    '<link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">'
+    '<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">',
     1,
 )
 
