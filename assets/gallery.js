@@ -24,6 +24,7 @@
     const list = results();
     if (!list) return;
     list.hidden = true;
+    unmountAiRoots();
     list.replaceChildren();
     if (previews) previews.disconnect();
     input().setAttribute('aria-expanded', 'false');
@@ -32,14 +33,17 @@
 
   // A small live preview beside each result. Almost every loader is already in
   // the page, hidden, as a brand-mark slot: clone that. loadersz is not (its
-  // canvases never stop animating), so it is made on the spot. What has
-  // neither (m3 and thinking_orbs draw from React, so there is no element to
-  // create here; a few loaders overflow the slot) gets its family icon, which
-  // is also what library and page rows show.
+  // canvases never stop animating), so it is made on the spot, and so is an
+  // ai_spinner (a React root, since it has no element). What has neither (m3 and
+  // thinking_orbs draw from React, so there is no element to create here; a few
+  // loaders overflow the slot) gets its family icon, which is also what library
+  // and page rows show.
   const iconFor = (href) => {
     const family = href.match(/^\/(?:c\/([^/]+)\/.*|#family-(.+))$/);
     return (family && (family[1] || family[2])) || (href === '/credits' ? 'credits' : 'overview');
   };
+  const aiRoots = [];
+  const unmountAiRoots = () => aiRoots.splice(0).forEach((r) => setTimeout(() => r.unmount()));
   const preview = (slot, href) => {
     const detail = href.match(/^\/c\/([^/]+)\/(.+)$/);
     if (detail && detail[1] === 'loadersz') {
@@ -47,6 +51,14 @@
       el.setAttribute('state', decodeURIComponent(detail[2]));
       el.setAttribute('size', '22');
       return slot.append(el);
+    }
+    // ai_spinner is a React component with no element to create: mount one.
+    const lib = window.dash_loading_components;
+    if (detail && detail[1] === 'ai_spinner' && lib && window.ReactDOM && window.ReactDOM.createRoot) {
+      const root = window.ReactDOM.createRoot(slot);
+      aiRoots.push(root);
+      return root.render(window.React.createElement(
+        lib.AiSpinnerSpinner, {set: decodeURIComponent(detail[2]), size: 22}));
     }
     const mark = detail && document.querySelector(
       `.dlc-brand-mark .dlc-mark[data-family="${CSS.escape(detail[1])}"][data-name="${CSS.escape(decodeURIComponent(detail[2]))}"]`);
@@ -78,6 +90,7 @@
     const q = query.trim().toLowerCase();
     if (!q) return close();
     const hits = entries.filter((e) => (e.title + ' ' + e.group).toLowerCase().includes(q)).slice(0, 40);
+    unmountAiRoots();
     list.replaceChildren(...hits.map((e, i) => {
       const a = document.createElement('a');
       a.href = e.href;

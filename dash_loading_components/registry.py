@@ -9,6 +9,7 @@ from __future__ import annotations
 from typing import Callable
 
 from . import (
+    ai_spinner,
     epic,
     flicker,
     gridora,
@@ -208,6 +209,12 @@ FAMILIES: list[tuple[str, str, list[tuple[str, Callable]]]] = [
         "thinking-orbs",
         [(s, lambda state=s, **kw: thinking_orbs.Orb(state=state, **kw))
          for s in thinking_orbs.ORB_STATES],
+    ),
+    (
+        "ai_spinner",
+        "@x-mesh/ai-spinner",
+        [(s, lambda set=s, **kw: ai_spinner.Spinner(set=set, **kw))
+         for s in ai_spinner.SET_NAMES],
     ),
     (
         "lab",
