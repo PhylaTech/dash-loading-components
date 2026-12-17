@@ -1,4 +1,4 @@
-"""Render assets/og-card.png (1200x630) and assets/favicon.ico from the gallery's own style.
+"""Render assets/og-card.png (1200x630), assets/favicon.ico and assets/apple-touch-icon.png from the gallery's own style.
 
     pixi run og-card
 
@@ -100,29 +100,56 @@ app.layout = html.Div(
 )
 
 
-def write_ico(driver) -> None:
-    """favicon.ico for clients that ignore SVG icons: one 64px PNG frame,
-    which the ICO container has allowed since Vista. Dash serves it at
-    /_favicon.ico; the SVG is linked from the page for everyone else."""
-    import base64
+ICO_SIZES = (16, 32, 48)
+TOUCH = ROOT / "assets" / "apple-touch-icon.png"
+TOUCH_BG = "#1a1b1e"
+
+
+def pack_ico(frames: dict[int, bytes]) -> bytes:
+    """An ICO container holding one PNG frame per size, smallest first. PNG
+    frames have been allowed since Vista, and every browser reads them."""
     import struct
 
+    sizes = sorted(frames)
+    out = [struct.pack("<HHH", 0, 1, len(sizes))]
+    offset = 6 + 16 * len(sizes)
+    for size in sizes:
+        png = frames[size]
+        # A width or height of 256 is written as 0.
+        out.append(struct.pack("<BBBBHHII", size % 256, size % 256, 0, 0, 1, 32, len(png), offset))
+        offset += len(png)
+    out.extend(frames[size] for size in sizes)
+    return b"".join(out)
+
+
+def write_ico(driver) -> None:
+    """favicon.ico for clients that ignore SVG icons, with a frame drawn at each
+    of ICO_SIZES (not scaled down from one big frame, so 16px stays crisp), and
+    the 180px apple-touch-icon.png for home screens. Both come from
+    /assets/favicon.svg, which the page links for everyone else."""
+    import base64
+
     driver.set_script_timeout(10)
-    png = base64.b64decode(driver.execute_async_script("""
-        const done = arguments[arguments.length - 1];
+    rendered = driver.execute_async_script("""
+        const [sizes, touchBg, done] = arguments;
         const img = new Image();
         img.onload = () => {
-          const c = document.createElement('canvas');
-          c.width = c.height = 64;
-          c.getContext('2d').drawImage(img, 0, 0, 64, 64);
-          done(c.toDataURL('image/png').split(',')[1]);
+          const draw = (size, inset, bg) => {
+            const c = document.createElement('canvas');
+            c.width = c.height = size;
+            const g = c.getContext('2d');
+            if (bg) { g.fillStyle = bg; g.fillRect(0, 0, size, size); }
+            g.drawImage(img, inset, inset, size - 2 * inset, size - 2 * inset);
+            return c.toDataURL('image/png').split(',')[1];
+          };
+          done({ico: sizes.map((s) => draw(s, 0, null)), touch: draw(180, 30, touchBg)});
         };
         img.src = '/assets/favicon.svg';
-    """))
-    header = struct.pack("<HHH", 0, 1, 1)
-    entry = struct.pack("<BBBBHHII", 64, 64, 0, 0, 1, 32, len(png), 6 + 16)
-    ICO.write_bytes(header + entry + png)
-    print(f"wrote {ICO} ({ICO.stat().st_size} bytes)")
+    """, list(ICO_SIZES), TOUCH_BG)
+    frames = {size: base64.b64decode(b64) for size, b64 in zip(ICO_SIZES, rendered["ico"])}
+    ICO.write_bytes(pack_ico(frames))
+    TOUCH.write_bytes(base64.b64decode(rendered["touch"]))
+    print(f"wrote {ICO} ({ICO.stat().st_size} bytes) and {TOUCH}")
 
 
 def main() -> None:
