@@ -1151,10 +1151,10 @@ def build_header() -> dmc.AppShellHeader:
                 ),
                 dmc.Group(
                     [
-                        # Not dmc.Select: Mantine's popovers position through a
-                        # ref that React 19 does not hand them, so the list would
-                        # open at the page's top-left corner. A plain input with a
-                        # list below it, filtered in assets/gallery.js.
+                        # Not dmc.Select: it is a value picker, not a navigator. This
+                        # input filters the whole catalogue and links to a page, with the
+                        # Cmd/Ctrl-K shortcut and keyboard walking, all in assets/gallery.js.
+                        # (Mantine 3 popovers place fine on React 19; that is not why.)
                         html.Div(
                             [
                                 icon("search", "dlc-search-icon"),

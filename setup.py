@@ -29,7 +29,7 @@ setup(
     description=package.get('description', package_name),
     long_description=long_description,
     long_description_content_type="text/markdown",
-    install_requires=['dash>=4.5.0rc0'],
+    install_requires=['dash>=4.5.0'],
     classifiers = [
         'Framework :: Dash',
     ],    

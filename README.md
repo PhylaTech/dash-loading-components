@@ -55,9 +55,7 @@ dlc.list_spinners("loadersz") # ['working', 'searching', 'connecting', ...]
 needs React 19, and this package will not claim Dash 4.4 / React 18
 compatibility.
 
-Dash 4.5 is not on PyPI as a stable release yet, so the dependency is pinned as
-`dash>=4.5.0rc0`. That specifier names the pre-release, which is what lets pip
-resolve it; it will accept the final 4.5 release once published.
+Dash 4.5 is on PyPI, so the dependency is `dash>=4.5.0`.
 
 ## Families
 
