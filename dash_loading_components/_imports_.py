@@ -91,6 +91,7 @@ from .PremiumSpinnerCircle import PremiumSpinnerCircle
 from .PremiumSpinnerDots import PremiumSpinnerDots
 from .PremiumSpinnerRing import PremiumSpinnerRing
 from .PremiumSuccessCheckmark import PremiumSuccessCheckmark
+from .RobotHeadsRobotHead import RobotHeadsRobotHead
 from .SpinnersBarLoader import SpinnersBarLoader
 from .SpinnersBeatLoader import SpinnersBeatLoader
 from .SpinnersBounceLoader import SpinnersBounceLoader
@@ -208,6 +209,7 @@ __all__ = [
     "PremiumSpinnerDots",
     "PremiumSpinnerRing",
     "PremiumSuccessCheckmark",
+    "RobotHeadsRobotHead",
     "SpinnersBarLoader",
     "SpinnersBeatLoader",
     "SpinnersBounceLoader",

@@ -46,6 +46,12 @@ Notable upstream projects (non-exhaustive; see inventory for pins and status):
     AI-activity states, wrapped as dlc.ai_spinner.Spinner. Its state names match
     thinking-orbs and loadersz; the three are independently implemented. No
     code or assets are copied.
+  - robot-heads (Fayaz Ahmed, fayazara/robot-heads) -- MIT. Canvas-drawn TV-headed
+    robots with LED faces for agent status, four shapes and nine states, wrapped
+    as dlc.robot_heads.RobotHead. The state names (thinking, searching, working,
+    listening) overlap with thinking-orbs and loadersz in wording only; the three
+    are independent implementations. The playground's Open Runde font is not in
+    the package and is not used.
   - dlc.lab is PhylaTech's own work (MIT, this repo): two SVG spinners, HplcTrace
     and WellPlate. No third-party code or assets.
 

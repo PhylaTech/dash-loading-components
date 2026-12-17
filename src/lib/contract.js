@@ -62,6 +62,7 @@ const TEMPO = {
     loadersz: {prop: 'speed', of: (rate) => rate},
     thinking_orbs: {prop: 'speed', of: (rate) => rate},
     ai_spinner: {prop: 'speed', of: (rate) => rate},
+    robot_heads: {prop: 'speed', of: (rate) => rate},
     spinners: {prop: 'speedMultiplier', of: (rate) => rate},
     spinners_react: {prop: 'speed', of: (rate) => 100 * rate},
     // speedPlus: 0 = normal, one step per fifth of the rate either way.
@@ -81,6 +82,7 @@ const PLAY = {
     loadersz: {prop: 'paused', of: (playing) => !playing},
     thinking_orbs: {prop: 'paused', of: (playing) => !playing},
     ai_spinner: {prop: 'paused', of: (playing) => !playing},
+    robot_heads: {prop: 'paused', of: (playing) => !playing},
     spinners_react: {prop: 'still', of: (playing) => !playing},
 };
 

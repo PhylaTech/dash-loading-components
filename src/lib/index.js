@@ -114,6 +114,7 @@ import GridoraText from './components/gridora/GridoraText.react';
 import LoaderszLoader from './components/loadersz/LoaderszLoader.react';
 import ThinkingOrbsOrb from './components/thinking_orbs/ThinkingOrbsOrb.react';
 import AiSpinnerSpinner from './components/ai_spinner/AiSpinnerSpinner.react';
+import RobotHeadsRobotHead from './components/robot_heads/RobotHeadsRobotHead.react';
 
 export {
     LoadingDevArc,
@@ -230,5 +231,6 @@ export {
     GridoraText,
     LoaderszLoader,
     ThinkingOrbsOrb,
-    AiSpinnerSpinner
+    AiSpinnerSpinner,
+    RobotHeadsRobotHead
 };

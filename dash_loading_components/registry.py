@@ -21,6 +21,7 @@ from . import (
     loadersz,
     m3,
     premium,
+    robot_heads,
     spinners,
     spinners_react,
     thinking_orbs,
@@ -215,6 +216,12 @@ FAMILIES: list[tuple[str, str, list[tuple[str, Callable]]]] = [
         "@x-mesh/ai-spinner",
         [(s, lambda set=s, **kw: ai_spinner.Spinner(set=set, **kw))
          for s in ai_spinner.SET_NAMES],
+    ),
+    (
+        "robot_heads",
+        "robot-heads",
+        [(s, lambda state=s, **kw: robot_heads.RobotHead(state=state, **kw))
+         for s in robot_heads.ROBOT_HEAD_STATES],
     ),
     (
         "lab",
