@@ -31,8 +31,8 @@
     active = -1;
   };
 
-  // A small live preview beside each result. Almost every loader is already in
-  // the page, hidden, as a brand-mark slot: clone that. loadersz is not (its
+  // A small live preview beside each result. A couple of loaders per family are
+  // in the page, hidden, as brand-mark slots: clone those. loadersz is not (its
   // canvases never stop animating), so it is made on the spot, and so is an
   // ai_spinner (a React root, since it has no element). What has neither (m3,
   // thinking_orbs, robot_heads and agent_orbs draw from React, so there is no element to

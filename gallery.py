@@ -1214,12 +1214,20 @@ MARK_SKIP = {
 }
 
 
+MARKS_PER_FAMILY = 2
+
+
 def build_brand_mark() -> html.Span:
-    """Every loader that fits, stacked; assets/gallery.js shows a random one at a time."""
+    """A few loaders per family, stacked; assets/gallery.js shows a random one at a
+    time. Stacking the whole catalog put ~9,000 hidden elements in the header and
+    cost seconds of main-thread time on every load; search rows for a loader not
+    here show its family icon."""
     marks = []
+    taken: dict[str, int] = {}
     for family, name in CATALOG:
-        if (family, name) in MARK_SKIP:
+        if (family, name) in MARK_SKIP or taken.get(family, 0) >= MARKS_PER_FAMILY:
             continue
+        taken[family] = taken.get(family, 0) + 1
         scale = MARK_SCALE.get(f"{family}/{name}")
         node = instantiate(family, name, brand_mark_values(family, name))
         marks.append(html.Span(
@@ -1595,8 +1603,13 @@ def build_overview() -> html.Div:
                         "as Dash components that all speak the same size, color, rate and playing.",
                         c="dimmed", size="lg", maw=560, className="dlc-hero-lede",
                     ),
-                    dmc.CodeHighlight(code="pip install dash-loading-components", language="bash",
-                                      className="dlc-install", maw=560, mb="sm"),
+                    # CodeHighlight loads as an async chunk; the slot holds its height
+                    # so the carousel and everything below do not drop when it arrives.
+                    html.Div(
+                        dmc.CodeHighlight(code="pip install dash-loading-components", language="bash",
+                                          className="dlc-install", maw=560),
+                        className="dlc-install-slot",
+                    ),
                     build_hero_carousel(),
                 ],
                 className="dlc-hero",
