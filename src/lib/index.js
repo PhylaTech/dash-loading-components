@@ -117,6 +117,7 @@ import AiSpinnerSpinner from './components/ai_spinner/AiSpinnerSpinner.react';
 import RobotHeadsRobotHead from './components/robot_heads/RobotHeadsRobotHead.react';
 import WithiconsLoader from './components/withicons/WithiconsLoader.react';
 import WithiconsMorph from './components/withicons/WithiconsMorph.react';
+import AgentOrbsOrb from './components/agent_orbs/AgentOrbsOrb.react';
 
 export {
     LoadingDevArc,
@@ -236,5 +237,6 @@ export {
     AiSpinnerSpinner,
     RobotHeadsRobotHead,
     WithiconsLoader,
-    WithiconsMorph
+    WithiconsMorph,
+    AgentOrbsOrb
 };

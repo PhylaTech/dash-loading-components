@@ -76,13 +76,15 @@ return Object.fromEntries([...document.querySelectorAll('[data-probe]')].map((e)
 SEEDED = "<head><script>Math.random = () => 0.5</script>"
 
 # m3, loadersz, thinking_orbs and robot_heads draw on a canvas from requestAnimationFrame,
-# so there is no DOM state to compare. All but m3 can be frozen, so they have
-# their own pixel checks below; m3 cannot.
-UNINSPECTABLE_FAMILIES = {"m3", "loadersz", "thinking_orbs", "ai_spinner", "robot_heads"}
+# so there is no DOM state to compare. agent_orbs is SVG, but it rewrites every
+# dot's attributes from requestAnimationFrame, so two instances compared at
+# different instants never match. All but m3 can be frozen, so they have
+# their own frame checks below; m3 cannot.
+UNINSPECTABLE_FAMILIES = {"m3", "loadersz", "thinking_orbs", "ai_spinner", "robot_heads", "agent_orbs"}
 
 # Props that change behaviour but not a frame: an accessible name, and a class
 # that only does something once the page defines it.
-NOT_VISUAL = {"aria_label", "className"}
+NOT_VISUAL = {"aria_label", "className", "label"}
 
 
 def _spinners():
@@ -109,6 +111,8 @@ def _render(dash_duo, probes):
 def test_page_defaults_render_like_upstream(dash_duo):
     probes = []
     for family, name, component, _props, values in _spinners():
+        if family in UNINSPECTABLE_FAMILIES:
+            continue
         explicit = {k: v for k, v in values.items() if v not in ("", None)}
         bare = {k: v for k, v in values.items() if k in gallery.ALWAYS_SENT}
         probes.append((f"{family}/{name}/gallery", gallery.instantiate(family, name, explicit)))
@@ -187,10 +191,13 @@ FROZEN_CLOCK = "<head><script>Math.random = () => 0.5; performance.now = () => 1
 
 CANVAS_PIXELS = """
 // The bitmap and the box it is shown in: thinking_orbs scales one design to many sizes.
+// agent_orbs draws SVG, so its frame is the markup of the dots.
 return Object.fromEntries([...document.querySelectorAll('[data-probe]')].map((e) => {
-  const c = e.querySelector('canvas');
+  const c = e.querySelector('canvas') || e.querySelector('svg');
   const r = c.getBoundingClientRect();
-  return [e.dataset.probe, c.toDataURL() + '@' + r.width + 'x' + r.height];
+  // An SVG draws in currentColor, so its frame includes the color it resolves to.
+  const ink = c.toDataURL ? c.toDataURL() : c.innerHTML + getComputedStyle(c.firstElementChild).fill;
+  return [e.dataset.probe, ink + '@' + r.width + 'x' + r.height];
 }));
 """
 
@@ -281,3 +288,17 @@ def test_every_robot_heads_control_changes_the_canvas(dash_duo):
         dash_duo, "robot_heads", ROBOT_HEADS_SAMPLE, {"playing", "interactive", "rate", "seed"})
     assert {"shape", "size", "color", "trim_color", "screen_color", "antenna",
             "floor_shadow"} <= offered, offered
+
+
+AGENT_ORBS_SAMPLE = ["working", "searching", "using", "compacting", "background"]
+
+
+def test_every_agent_orbs_control_changes_the_frame(dash_duo):
+    """Every control the page offers moves a paused frame of the SVG, on a
+    sample of states (variant and direction only exist where they act). A
+    pinned clock holds one frame, which a tempo cannot move (upstream's own
+    clock starts at mount), so rate and playing are checked in
+    test_agent_orbs.py instead."""
+    offered = _check_canvas_controls(dash_duo, "agent_orbs", AGENT_ORBS_SAMPLE, {"playing", "rate"})
+    assert {"size", "color", "variant", "shape", "render", "density", "dot_size", "tilt",
+            "direction"} <= offered, offered

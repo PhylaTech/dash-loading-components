@@ -144,6 +144,9 @@ PROP_SECTION_TITLES = {
     "floor_shadow": "Floor shadow",
     "seed": "Seed",
     "dots": "Dots",
+    "render": "Render",
+    "tilt": "Tilt",
+    "label": "Label",
 }
 
 PROP_SECTION_COPY = {
@@ -456,8 +459,44 @@ WITHICONS_SPECS: dict[str, dict[str, Any]] = {
 }
 
 
+# agent-orbs knobs. The orb draws in currentColor, so `color` is the stock
+# accent like every other family. shape and render are string enums here;
+# only the combinations tested in tests/test_agent_orbs.py are offered.
+
+# Pairings that paint but do not read: `using` draws a cursor and the torus
+# ring hides most of it. Everything else is offered for every state.
+AGENT_ORBS_UNSUITED: dict[str, dict[str, set[str]]] = {
+    "using": {"shape": {"torus"}},
+}
+
+AGENT_ORBS_SPECS: dict[str, dict[str, Any]] = {
+    "shape": {"kind": "dropdown", "options": dlc.agent_orbs.ORB_SHAPES, "default": "sphere"},
+    "render": {"kind": "dropdown", "options": dlc.agent_orbs.ORB_RENDERS, "default": "circles"},
+    "density": {"kind": "slider", "min": 0.25, "max": 2.0, "step": 0.05, "default": 1.0},
+    "dot_size": {"kind": "slider", "min": 0.5, "max": 2.0, "step": 0.05, "default": 1.0},
+    "tilt": {"kind": "slider", "min": 0, "max": 90, "step": 1, "default": 20},
+    "direction": {"kind": "dropdown", "options": [
+        "right", "up-right", "up", "up-left", "left", "down-left", "down", "down-right",
+    ], "default": None},
+    "label": {"kind": "text", "default": "", "placeholder": "e.g. Thinking"},
+}
+
+
+def agent_orbs_spec(prop: str, name: str | None) -> dict[str, Any] | None:
+    """One state's version of an agent-orbs control (its own variants, suited shapes)."""
+    if prop == "variant":
+        return {"kind": "dropdown", "options": dlc.agent_orbs.ORB_VARIANTS[name], "default": "default"}
+    spec = AGENT_ORBS_SPECS.get(prop)
+    unsuited = AGENT_ORBS_UNSUITED.get(name, {}).get(prop)
+    if spec and unsuited:
+        return {**spec, "options": [o for o in spec["options"] if o not in unsuited]}
+    return spec
+
+
 def prop_spec(family: str, prop: str, name: str | None = None) -> dict[str, Any] | None:
     """Resolve control metadata for one prop of one spinner."""
+    if family == "agent_orbs" and (prop == "variant" or prop in AGENT_ORBS_SPECS):
+        return agent_orbs_spec(prop, name)
     if family == "ai_spinner" and prop in AI_SPINNER_SPECS:
         return AI_SPINNER_SPECS[prop]
     if family == "ai_spinner" and prop == "aria_label":
@@ -572,6 +611,15 @@ IGNORED_PROPS.update({("loadersz", name): LOADERSZ_NO_OPS for name in dlc.loader
 # way to `rate` and `playing` in configurable_props.
 IGNORED_PROPS.update({("thinking_orbs", name): frozenset({"state"}) for name in dlc.thinking_orbs.ORB_STATES})
 
+# agent_orbs: a page is one state. `waiting` has no variant to pick, and
+# `direction` only steers `using` (where it clicks, which way scroll goes).
+IGNORED_PROPS.update({
+    ("agent_orbs", name): frozenset({"state"})
+    | (frozenset() if len(dlc.agent_orbs.ORB_VARIANTS[name]) > 1 else frozenset({"variant"}))
+    | (frozenset() if name == "using" else frozenset({"direction"}))
+    for name in dlc.agent_orbs.ORB_STATES
+})
+
 # A page *is* one ai_spinner `set`. start_at only moves a paused frame, and
 # decorative only hides the canvas from assistive tech.
 IGNORED_PROPS.update({("ai_spinner", name): frozenset({"set", "start_at", "decorative"})
@@ -646,6 +694,10 @@ FAMILY_PROP_ORDER = {
         "theme", "hue", "force_motion", "aria_label", "className",
     ],
     "thinking_orbs": ["size", "color", "rate", "playing", "theme", "dots", "dot_size", "aria_label", "className"],
+    "agent_orbs": [
+        "size", "color", "rate", "playing", "variant", "shape", "render", "density", "dot_size",
+        "tilt", "direction", "label", "className",
+    ],
     "ai_spinner": ["state", "size", "color", "rate", "playing", "theme", "aria_label", "className"],
     "robot_heads": [
         "shape", "size", "color", "trim_color", "screen_color", "rate", "playing",
@@ -803,6 +855,17 @@ UPSTREAM_CREDITS = [
         "status": "mvp",
     },
     {
+        "family": "agent_orbs", "npm": "@yogesharc/thinking-orbs", "version": "0.1.2", "spdx": "MIT",
+        "homepage": "https://thinkingorbs.com",
+        "repo": "https://github.com/yogesharc/thinking-orbs",
+        "blurb": (
+            "Tintable SVG agent-status orbs: nine states, 23 variants, five shapes and eight render "
+            "styles, at any size. dlc.agent_orbs.Orb(state=...). Unrelated to the thinking-orbs "
+            "package behind dlc.thinking_orbs."
+        ),
+        "status": "mvp",
+    },
+    {
         "family": "svg_spinners", "npm": "react-svg-spinners", "version": "0.3.1", "spdx": "MIT",
         "homepage": "https://www.npmjs.com/package/react-svg-spinners",
         "repo": "https://github.com/theme-park/react-svg-spinners",
@@ -852,6 +915,20 @@ ROBOT_HEADS_BLURBS = {
 }
 
 
+# What each agent-orbs state says about the agent, from the package's README.
+AGENT_ORBS_BLURBS = {
+    "idle": "Nothing to do; a quiet orb, with an optional blink.",
+    "working": "The agent is busy: a ring of dots, or a gyro tumbling it.",
+    "reasoning": "The agent is thinking it over, alone or in twins.",
+    "searching": "The agent is looking something up: a lighthouse sweep over the dots.",
+    "background": "Work running out of sight, as a spiral if you like.",
+    "using": "The agent is driving a tool: a cursor that taps, scrolls, types, zooms, snaps or records.",
+    "retrying": "Trying again, with a surge on the retry.",
+    "compacting": "Squeezing its context down, or fusing it.",
+    "waiting": "Waiting on someone else.",
+}
+
+
 def description_for(family: str, name: str, upstream: str) -> str:
     if family == "loading_dev" and name in LOADING_DEV_BLURBS:
         return LOADING_DEV_BLURBS[name]
@@ -865,6 +942,8 @@ def description_for(family: str, name: str, upstream: str) -> str:
         return f"The {name} canvas loader from loadersz."
     if family == "thinking_orbs":
         return THINKING_ORBS_BLURBS[name]
+    if family == "agent_orbs":
+        return AGENT_ORBS_BLURBS[name]
     if family == "ai_spinner":
         return f"The {name} canvas style set from @x-mesh/ai-spinner, with nine states."
     if family == "robot_heads":
@@ -1006,7 +1085,7 @@ def call_signature(family: str, name: str) -> tuple[str, dict[str, Any]]:
         return f"dlc.{family}.GridLoader", {"variant": name}
     if family == "loadersz":
         return f"dlc.{family}.Loader", {"state": name}
-    if family == "thinking_orbs":
+    if family in ("thinking_orbs", "agent_orbs"):
         return f"dlc.{family}.Orb", {"state": name}
     if family == "ai_spinner":
         return f"dlc.{family}.Spinner", {"set": name}
@@ -1123,6 +1202,8 @@ MARK_SKIP = {
     *(("loadersz", state) for state in dlc.loadersz.LOADER_STATES),
     # Canvases too, and the orbs have no 20px design that reads as a mark.
     *(("thinking_orbs", state) for state in dlc.thinking_orbs.ORB_STATES),
+    # Animated from JS on every frame, and paused only by the visibility observer.
+    *(("agent_orbs", state) for state in dlc.agent_orbs.ORB_STATES),
     # 72 more canvases that animate while the page is open.
     *(("ai_spinner", name) for name in dlc.ai_spinner.SET_NAMES),
     # Canvas too, and a head's hops and glow reach far past a 20px slot.
@@ -1564,7 +1645,23 @@ ROBOT_HEADS_COPY = {
 }
 
 
+AGENT_ORBS_COPY = {
+    "size": "The orb's side in pixels. Upstream tunes every orb to read at 20; larger sizes simply draw more detail.",
+    "color": "Any CSS color. The orb draws in the text color, so this is the CSS color of its wrapper.",
+    "variant": "Which look of the state; Default is the state's own. Each state has its own set.",
+    "shape": "The form the dots sit on. Sphere is the default; the others are opt-in upstream.",
+    "render": "How each dot is drawn. Halftone, lines and vertical lines are flat screens toned by the orb beneath, so Tilt does nothing to them.",
+    "density": "How many dots, as a multiple of the tuned count. 1 is the tuned look.",
+    "dot_size": "How big each dot is, as a multiple of the tuned size. 1 is the tuned look.",
+    "tilt": "How far the orb is seen from above, in degrees: 0 side on, 90 straight down. Upstream's look is 20.",
+    "direction": "Where the cursor clicks, or which way scroll goes, as a page does. Empty goes anywhere.",
+    "label": "What screen readers announce, like Thinking. Empty hides the orb from them.",
+}
+
+
 def section_copy(family: str, prop: str) -> str:
+    if family == "agent_orbs" and prop in AGENT_ORBS_COPY:
+        return AGENT_ORBS_COPY[prop]
     if family == "indicators" and prop == "size":
         return "A size token: small, medium or large."
     if family == "indicators" and prop == "easing":
@@ -1742,7 +1839,10 @@ def build_detail(family: str, name: str) -> html.Div:
     values = default_values(family, name, props)
     sent = sent_values(family, name, values)
 
-    wb_props = [p for p in WORKBENCH_PROP_PRIORITY if p in props]
+    # agent_orbs reads best in its own order: what the orb is (variant, shape,
+    # render) before how dense and tilted it is.
+    order = FAMILY_PROP_ORDER[family] if family == "agent_orbs" else WORKBENCH_PROP_PRIORITY
+    wb_props = [p for p in order if p in props]
     wb_props += [p for p in props if p not in wb_props]
     controls = [workbench_control(p, values.get(p), family, props, name) for p in wb_props]
 

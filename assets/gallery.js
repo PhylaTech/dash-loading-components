@@ -35,7 +35,7 @@
   // the page, hidden, as a brand-mark slot: clone that. loadersz is not (its
   // canvases never stop animating), so it is made on the spot, and so is an
   // ai_spinner (a React root, since it has no element). What has neither (m3,
-  // thinking_orbs and robot_heads draw from React, so there is no element to
+  // thinking_orbs, robot_heads and agent_orbs draw from React, so there is no element to
   // create here; a few loaders overflow the slot) gets its family icon, which is
   // also what library and page rows show.
   const iconFor = (href) => {

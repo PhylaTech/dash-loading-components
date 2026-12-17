@@ -10,6 +10,7 @@ from typing import Callable
 
 from . import (
     ai_spinner,
+    agent_orbs,
     epic,
     flicker,
     gridora,
@@ -229,6 +230,12 @@ FAMILIES: list[tuple[str, str, list[tuple[str, Callable]]]] = [
         "@withicons/loaders",
         [(n, lambda name=n, **kw: withicons.Loader(name=name, **kw))
          for n in withicons.LOADERS],
+    ),
+    (
+        "agent_orbs",
+        "agent-orbs",
+        [(s, lambda state=s, **kw: agent_orbs.Orb(state=state, **kw))
+         for s in agent_orbs.ORB_STATES],
     ),
     (
         "lab",
