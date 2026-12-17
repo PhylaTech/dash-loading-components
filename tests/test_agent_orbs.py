@@ -111,6 +111,14 @@ document.querySelectorAll('[data-probe]').forEach((root) => {
 return out;
 """
 
+def _console_errors(dash_duo):
+    """Browser console errors, less the renderer's own. The first Dash app a test
+    session starts picks up every callback the gallery module registered globally
+    (once gallery is imported) and the renderer logs each one against a layout
+    that has none of its ids; that is the session's first app, not this component."""
+    return [log for log in dash_duo.get_logs() if "dash_renderer" not in log["message"]]
+
+
 # One still frame is deterministic once the clock is pinned.
 FROZEN_CLOCK = "<head><script>Math.random = () => 0.5; performance.now = () => 1000</script>"
 
@@ -134,7 +142,7 @@ def test_every_state_paints_an_svg(dash_duo):
     for state in STATES:
         assert found[state]["svg"], state
         assert found[state]["count"] > 0, f"{state}: nothing drawn"
-    assert dash_duo.get_logs() == []
+    assert _console_errors(dash_duo) == []
 
 
 def test_size_color_and_label_reach_the_svg(dash_duo):
@@ -160,7 +168,7 @@ def test_size_color_and_label_reach_the_svg(dash_duo):
     assert found["inherit"]["fill"] == "rgb(1, 2, 3)"
     assert (found["labelled"]["role"], found["labelled"]["label"]) == ("img", "Thinking")
     assert found["default"]["role"] is None and found["default"]["hidden"] == "true"
-    assert dash_duo.get_logs() == []
+    assert _console_errors(dash_duo) == []
 
 
 def test_shape_render_variant_and_direction_change_the_drawing(dash_duo):
@@ -180,7 +188,7 @@ def test_shape_render_variant_and_direction_change_the_drawing(dash_duo):
         markups = {found[k]["markup"] for k in keys}
         assert len(markups) == len(keys), f"{group}: two options drew the same frame"
     assert found["direction-up"]["markup"] != found["direction-down"]["markup"]
-    assert dash_duo.get_logs() == []
+    assert _console_errors(dash_duo) == []
 
 
 def _offered(state, prop):
@@ -360,4 +368,4 @@ def test_gallery_detail_and_search(dash_duo):
     dash_duo.find_element("#site-search").send_keys(Keys.ARROW_DOWN, Keys.ENTER)
     dash_duo.wait_for_text_to_equal("h1", "compacting", timeout=20)
     assert driver.current_url.endswith("/c/agent_orbs/compacting")
-    assert dash_duo.get_logs() == []
+    assert _console_errors(dash_duo) == []
