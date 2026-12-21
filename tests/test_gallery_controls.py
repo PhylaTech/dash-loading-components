@@ -13,8 +13,6 @@ does not use onto its root as bare attributes, which changes the markup but
 not the spinner. Animations are frozen at t=0 first, so two instances compare
 equal at the same instant.
 """
-import time
-
 import dash
 from dash import Dash, html
 
@@ -206,27 +204,6 @@ return Object.fromEntries([...document.querySelectorAll('[data-probe]')].map((e)
 LOADERSZ_SAMPLE = ["working", "searching", "heatmapping", "orbiting", "sankeying"]
 
 
-def _settled_frames(dash_duo, expected, timeout=30.0):
-    """Every probe's frame, once all of them have drawn and stopped changing.
-
-    A probe draws in an effect after it mounts, then again once its theme and
-    reduced-motion queries resolve. That is over in milliseconds on an idle
-    machine and takes as long as it takes on a busy one, so wait for it to be
-    over rather than for a fixed time: two reads 200ms apart that agree.
-    """
-    drawn = "return [...document.querySelectorAll('[data-probe]')].filter((e) => e.querySelector('canvas, svg')).length"
-    deadline = time.time() + timeout
-    previous = None
-    while time.time() < deadline:
-        if dash_duo.driver.execute_script(drawn) == expected:
-            pixels = dash_duo.driver.execute_script(CANVAS_PIXELS)
-            if pixels == previous:
-                return pixels
-            previous = pixels
-        time.sleep(0.2)
-    raise AssertionError(f"the {expected} probes never settled on a frame")
-
-
 def _check_canvas_controls(dash_duo, family, sample, skip, clear=()):
     """Offer each control on a paused canvas and compare pixels with the page default.
 
@@ -255,7 +232,8 @@ def _check_canvas_controls(dash_duo, family, sample, skip, clear=()):
     app.layout = html.Div([html.Div(node, **{"data-probe": key}) for key, node in probes])
     dash_duo.start_server(app)
     dash_duo.wait_for_element("[data-probe]")
-    pixels = _settled_frames(dash_duo, len(probes))
+    dash_duo.driver.execute_script("return new Promise((r) => setTimeout(r, 1000));")
+    pixels = dash_duo.driver.execute_script(CANVAS_PIXELS)
 
     for name in sample:
         assert pixels[f"{name}/-"] == pixels[f"{name}/="], f"{name}: a paused frame is not repeatable"

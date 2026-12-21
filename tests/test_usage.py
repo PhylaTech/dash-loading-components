@@ -18,3 +18,11 @@ def test_render_component(dash_duo):
     ) == '2.5s'
 
     assert dash_duo.get_logs() == []
+
+
+def test_the_browser_is_sent_to_the_address_the_server_listens_on(dash_duo):
+    """Not to `localhost`, which the browser tries over IPv6 first: see tests/conftest.py."""
+    app = import_app('usage')
+    dash_duo.start_server(app)
+    assert dash_duo.server_url.startswith('http://127.0.0.1:')
+    assert dash_duo.driver.current_url.startswith('http://127.0.0.1:')
