@@ -170,8 +170,10 @@ AsciiRevealReveal.propTypes = {
     /**
      * Follow only these components, as dcc.Loading does: a dict of component
      * id to the property that counts, a list of properties, or "*" for any,
-     * e.g. {"report": "children", "chart": "*"}. Unset, every component
-     * inside this one counts. Ignored while `loading` is set.
+     * e.g. {"report": "children", "chart": "*"}. A pattern-matching id is
+     * named as Dash writes it, keys sorted and no spaces:
+     * '{"index":1,"type":"cell"}'. Unset, every component inside this one
+     * counts. Ignored while `loading` is set.
      */
     target_components: PropTypes.objectOf(
         PropTypes.oneOfType([PropTypes.string, PropTypes.arrayOf(PropTypes.string)])

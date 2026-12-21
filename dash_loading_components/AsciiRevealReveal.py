@@ -129,8 +129,9 @@ Keyword arguments:
     Follow only these components, as dcc.Loading does: a dict of
     component id to the property that counts, a list of properties, or
     \"*\" for any, e.g. {\"report\": \"children\", \"chart\": \"*\"}.
-    Unset, every component inside this one counts. Ignored while
-    `loading` is set."""
+    A pattern-matching id is named as Dash writes it, keys sorted and
+    no spaces: '{\"index\":1,\"type\":\"cell\"}'. Unset, every
+    component inside this one counts. Ignored while `loading` is set."""
     _children_props: typing.List[str] = []
     _base_nodes = ['children']
     _namespace = 'dash_loading_components'

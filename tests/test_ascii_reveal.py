@@ -21,12 +21,13 @@ loads (INSTRUMENT). Three traces come out of it:
 ascii-reveal is pinned exactly, so a renamed attribute shows up as a failure
 on the bump.
 """
-import threading
 import time
 
 import dash
+import diskcache
+import multiprocess
 import pytest
-from dash import Dash, Input, Output, html
+from dash import MATCH, Dash, Input, Output, html
 from dash.background_callback.managers.diskcache_manager import DiskcacheManager
 
 import dash_loading_components as dlc
@@ -91,9 +92,9 @@ window.ar = {samples: [], glyphs: {}, styles: {}, draws: [], flips: []};
 """
 
 
-def make_app(children) -> Dash:
+def make_app(children, **dash_options) -> Dash:
     """An instrumented app whose direct <div> children are the wrappers sampled."""
-    app = Dash(__name__)
+    app = Dash(__name__, **dash_options)
     app.index_string = app.index_string.replace("<head>", f"<head><script>{INSTRUMENT}</script>", 1)
     app.layout = html.Div(children, **{"data-watch": ""})
     return app
@@ -284,6 +285,40 @@ def test_target_components_narrows_what_counts(dash_duo):
     assert _console_errors(dash_duo) == []
 
 
+def app_target_pattern_ids() -> Dash:
+    cells = [html.Div(f"cell {i}", id={"type": "cell", "index": i}) for i in (0, 1)]
+    app = make_app([
+        *[html.Button(f"load {i}", id={"type": "go", "index": i}, className=f"go-{i}") for i in (0, 1)],
+        # A dict id is named as Dash writes it: keys sorted, no spaces.
+        dlc.ascii_reveal.Reveal(cells, id="pattern", target_components={'{"index":1,"type":"cell"}': "children"}),
+    ])
+
+    @app.callback(Output({"type": "cell", "index": MATCH}, "children"),
+                  Input({"type": "go", "index": MATCH}, "n_clicks"), prevent_initial_call=True)
+    def load(n_clicks):
+        time.sleep(SLOW)
+        return "cell done"
+
+    return app
+
+
+def test_target_components_takes_pattern_matching_ids(dash_duo):
+    _start(dash_duo, app_target_pattern_ids())
+
+    clicked = _click(dash_duo, ".go-0")  # the cell nobody targets
+    time.sleep(SLOW + 1.0)
+    samples = _samples(dash_duo, "pattern", clicked)
+    assert samples[-1]["text"] == "cell donecell 1"
+    assert not any(s["busy"] for s in samples)
+
+    clicked = _click(dash_duo, ".go-1")
+    time.sleep(SLOW + 2.0)
+    samples = _samples(dash_duo, "pattern", clicked)
+    assert _flips(dash_duo, "pattern", clicked) == [True, False]
+    assert _state(samples[-1]) == {"busy": False, "hidden": 0, "text": "cell donecell done"}
+    assert _console_errors(dash_duo) == []
+
+
 def _assert_one_load(samples, final, stale):
     """From the first busy sample to the final content: busy throughout, the
     stale and intermediate content never readable, then one decode."""
@@ -342,53 +377,11 @@ def test_chained_callbacks_are_one_load(dash_duo):
     assert _console_errors(dash_duo) == []
 
 
-class ThreadManager(DiskcacheManager):
-    """Dash's diskcache manager with a dict for the cache and a thread for the
-    process, so a background callback runs here without the diskcache extra.
-    The renderer's side, polling until the job reports, is the real one."""
-
-    class _Store(dict):
-        def set(self, key, value, expire=None):
-            self[key] = value
-
-        def add(self, key, value):
-            self.setdefault(key, value)
-
-        def delete(self, key):
-            self.pop(key, None)
-
-        def touch(self, key, expire=None):
-            pass
-
-    def __init__(self):  # pylint: disable=super-init-not-called
-        self.handle = self._Store()
-        self.expire = None
-        self.jobs = []
-        super(DiskcacheManager, self).__init__(None)
-
-    def call_job_fn(self, key, job_fn, args, context):
-        job = threading.Thread(target=job_fn, args=(key, self._make_progress_key(key), args, context),
-                               daemon=True)
-        self.jobs.append(job)
-        job.start()
-        return len(self.jobs) - 1
-
-    def terminate_job(self, job):
-        pass
-
-    def terminate_unhealthy_job(self, job):
-        return False
-
-    def job_running(self, job):
-        return self.jobs[int(job)].is_alive()
-
-
-def app_background() -> Dash:
+def app_background(cache_dir) -> Dash:
     app = make_app([
         html.Button("load", id="go"),
         dlc.ascii_reveal.Reveal(html.Div("job: old", id="job"), id="background"),
-    ])
-    app._background_manager = ThreadManager()  # what Dash(background_callback_manager=...) sets
+    ], background_callback_manager=DiskcacheManager(diskcache.Cache(str(cache_dir))))
 
     @app.callback(Output("job", "children"), Input("go", "n_clicks"), background=True, interval=200,
                   prevent_initial_call=True)
@@ -399,10 +392,16 @@ def app_background() -> Dash:
     return app
 
 
-def test_background_callback_is_one_load(dash_duo):
+def test_background_callback_is_one_load(dash_duo, tmp_path, monkeypatch):
     """A background callback answers at once with a job id and the renderer
-    polls for the result. Loading has to span the polls, not the first answer."""
-    _start(dash_duo, app_background())
+    polls for the result. Loading has to span the polls, not the first answer.
+    Run through Dash's own DiskcacheManager: the job is a separate process."""
+    # The manager starts the job with multiprocess's default method, and
+    # forking a process that already runs server and driver threads can leave
+    # the child holding a lock nobody will release. Start it clean instead.
+    monkeypatch.setattr(multiprocess.context._default_context, "_actual_context",
+                        multiprocess.get_context("spawn"))
+    _start(dash_duo, app_background(tmp_path))
     clicked = _click(dash_duo)
     time.sleep(1.5 + 2.5)
 
