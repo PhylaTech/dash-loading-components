@@ -80,7 +80,7 @@ SEEDED = "<head><script>Math.random = () => 0.5</script>"
 # dot's attributes from requestAnimationFrame, so two instances compared at
 # different instants never match. All but m3 can be frozen, so they have
 # their own frame checks below; m3 cannot.
-UNINSPECTABLE_FAMILIES = {"m3", "loadersz", "thinking_orbs", "ai_spinner", "robot_heads", "agent_orbs"}
+UNINSPECTABLE_FAMILIES = {"m3", "loadersz", "thinking_orbs", "ai_spinner", "robot_heads", "agent_orbs", "benday"}
 
 # Props that change behaviour but not a frame: an accessible name, and a class
 # that only does something once the page defines it.
@@ -302,3 +302,15 @@ def test_every_agent_orbs_control_changes_the_frame(dash_duo):
     offered = _check_canvas_controls(dash_duo, "agent_orbs", AGENT_ORBS_SAMPLE, {"playing", "rate"})
     assert {"size", "color", "variant", "shape", "render", "density", "dot_size", "tilt",
             "direction"} <= offered, offered
+
+
+BENDAY_SAMPLE = ["contour", "orbit", "resolve"]
+
+
+def test_every_benday_control_changes_the_canvas(dash_duo):
+    """Every control the page offers moves a paused frame, except rate and
+    state: a paused benday holds the settled mark whatever they are, so
+    test_benday.py checks those on a running canvas. The image, preset, fit and
+    reduced_motion are not controls (see gallery.IGNORED_PROPS)."""
+    offered = _check_canvas_controls(dash_duo, "benday", BENDAY_SAMPLE, {"playing", "rate", "state"})
+    assert {"size", "color", "shape", "dot_scale", "glow", "padding", "weight"} <= offered, offered

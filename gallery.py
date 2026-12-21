@@ -145,6 +145,9 @@ PROP_SECTION_TITLES = {
     "floor_shadow": "Floor shadow",
     "seed": "Seed",
     "dots": "Dots",
+    "dot_scale": "Dot scale",
+    "padding": "Padding",
+    "weight": "Weight",
     "render": "Render",
     "tilt": "Tilt",
     "label": "Label",
@@ -225,6 +228,10 @@ PROP_SECTION_COPY = {
     "hue": "A single hue from 0 to 360 that recolours every particle. -1 keeps the loader's native palette. color overrides hue when both are set.",
     "force_motion": "Keep animating even when the operating system asks for reduced motion.",
     "dots": "Dot-count multiplier. 1 is the tuned look.",
+    "state": "thinking runs the animation; idle and done settle the dots back into the crisp mark.",
+    "dot_scale": "Dot size against a full-coverage halftone dot. 1 lets solid ink paint solid.",
+    "padding": "Inset around the mark, as a fraction of the box.",
+    "weight": "How strongly the ink coverage under each dot drives its painted area, from 0 to 1.",
 }
 
 # Upstream tempo and pause props, replaced on the page by the contract's
@@ -494,8 +501,28 @@ def agent_orbs_spec(prop: str, name: str | None) -> dict[str, Any] | None:
     return spec
 
 
+# benday knobs. Its dots take the page text color (currentColor) until `color` is set.
+BENDAY_SPECS: dict[str, dict[str, Any]] = {
+    "size": {"kind": "slider", "min": 24, "max": 160, "step": 1, "default": 64},
+    "color": {"kind": "color", "default": ""},
+    "state": {"kind": "enum", "options": ["thinking", "idle", "done"],
+              "labels": {"thinking": "Thinking", "idle": "Idle", "done": "Done"},
+              "default": "thinking"},
+    "shape": {"kind": "enum", "options": ["circle", "square", "diamond"],
+              "labels": {"circle": "Circle", "square": "Square", "diamond": "Diamond"},
+              "default": "circle"},
+    "dot_scale": {"kind": "slider", "min": 0.2, "max": 1.2, "step": 0.02, "default": 0.62},
+    "glow": {"kind": "slider", "min": 0.0, "max": 1.0, "step": 0.05, "default": 0.0},
+    "padding": {"kind": "slider", "min": 0.0, "max": 0.3, "step": 0.01, "default": 0.06},
+    "weight": {"kind": "slider", "min": 0.0, "max": 1.0, "step": 0.05, "default": 0.5},
+    "aria_label": {"kind": "text", "default": "", "placeholder": "Thinking…"},
+}
+
+
 def prop_spec(family: str, prop: str, name: str | None = None) -> dict[str, Any] | None:
     """Resolve control metadata for one prop of one spinner."""
+    if family == "benday" and prop in BENDAY_SPECS:
+        return BENDAY_SPECS[prop]
     if family == "agent_orbs" and (prop == "variant" or prop in AGENT_ORBS_SPECS):
         return agent_orbs_spec(prop, name)
     if family == "ai_spinner" and prop in AI_SPINNER_SPECS:
@@ -612,6 +639,11 @@ IGNORED_PROPS.update({("loadersz", name): LOADERSZ_NO_OPS for name in dlc.loader
 # way to `rate` and `playing` in configurable_props.
 IGNORED_PROPS.update({("thinking_orbs", name): frozenset({"state"}) for name in dlc.thinking_orbs.ORB_STATES})
 
+# benday: a page is one preset, and the image is the bundled demo mark. fit only
+# differs for a non-square image, and reduced_motion depends on the visitor.
+IGNORED_PROPS.update({("benday", name): frozenset({"preset", "src", "dot_map", "bake", "fit", "reduced_motion"})
+                      for name in dlc.benday.PRESETS})
+
 # agent_orbs: a page is one state. `waiting` has no variant to pick, and
 # `direction` only steers `using` (where it clicks, which way scroll goes).
 IGNORED_PROPS.update({
@@ -658,6 +690,7 @@ UPSTREAM_DEFAULTS: dict[tuple[str, str], dict[str, Any]] = {
     # The size upstream draws at with none given: its chat-avatar design.
     **{("thinking_orbs", name): {"size": 64} for name in dlc.thinking_orbs.ORB_STATES},
     **{("ai_spinner", name): {"size": 64} for name in dlc.ai_spinner.SET_NAMES},
+    **{("benday", name): {"size": 64} for name in dlc.benday.PRESETS},
     # The box upstream rests the robot in with no size given.
     **{("robot_heads", name): {"size": 160} for name in dlc.robot_heads.ROBOT_HEAD_STATES},
     # Wide drawings: the component's own width, where a 48px square would be a smudge.
@@ -705,6 +738,7 @@ FAMILY_PROP_ORDER = {
         "interactive", "antenna", "floor_shadow", "seed", "aria_label", "className",
     ],
     "withicons": ["size", "color", "rate", "playing", "variant", "className"],
+    "benday": ["size", "color", "rate", "playing", "state", "shape", "dot_scale", "glow", "padding", "weight", "aria_label", "className"],
 }
 
 
@@ -836,6 +870,16 @@ UPSTREAM_CREDITS = [
         "status": "mvp",
     },
     {
+        "family": "benday", "npm": "benday", "version": "04e05f3", "spdx": "MIT", "vendored": True,
+        "homepage": "https://benday.kacemmathlouthi.dev",
+        "repo": "https://github.com/KacemMathlouthi/benday",
+        "blurb": (
+            "Any image halftoned into dots and animated as a thinking indicator, in 21 presets. "
+            "Vendored source, not an npm package. dlc.benday.Logo(src=..., preset=...)."
+        ),
+        "status": "mvp",
+    },
+    {
         "family": "lab", "npm": "dash-loading-components", "version": "0.1.2", "spdx": "MIT",
         "homepage": "https://github.com/PhylaTech/dash-loading-components",
         "repo": "https://github.com/PhylaTech/dash-loading-components",
@@ -885,6 +929,9 @@ CATALOG: list[tuple[str, str]] = [
 # ---------------------------------------------------------------------------
 # Values: controls → what the spinner is given
 # ---------------------------------------------------------------------------
+
+# What each benday preset does, from the library's own descriptions.
+BENDAY_BLURBS = dlc.benday.PRESETS
 
 # What each thinking-orbs state draws, from the package's README.
 THINKING_ORBS_BLURBS = {
@@ -943,6 +990,8 @@ def description_for(family: str, name: str, upstream: str) -> str:
         return f"The {name} canvas loader from loadersz."
     if family == "thinking_orbs":
         return THINKING_ORBS_BLURBS[name]
+    if family == "benday":
+        return BENDAY_BLURBS[name]
     if family == "agent_orbs":
         return AGENT_ORBS_BLURBS[name]
     if family == "ai_spinner":
@@ -1032,7 +1081,7 @@ def sent_values(family: str, name: str, values: dict[str, Any]) -> dict[str, Any
     # loadersz color/hue are palette overrides. Sending the gallery accent
     # would recolour every state and make the hue control a no-op.
     # thinking-orbs is stock grey until tinted, so its color is sent only once set.
-    keep = frozenset({"size"}) if family in ("loadersz", "thinking_orbs", "ai_spinner", "robot_heads") else ALWAYS_SENT
+    keep = frozenset({"size"}) if family in ("loadersz", "thinking_orbs", "ai_spinner", "robot_heads", "benday") else ALWAYS_SENT
     return {
         k: v
         for k, v in values.items()
@@ -1090,6 +1139,8 @@ def call_signature(family: str, name: str) -> tuple[str, dict[str, Any]]:
         return f"dlc.{family}.Orb", {"state": name}
     if family == "ai_spinner":
         return f"dlc.{family}.Spinner", {"set": name}
+    if family == "benday":
+        return f"dlc.{family}.Logo", {"src": "/assets/logo.svg", "preset": name}
     if family == "robot_heads":
         return f"dlc.{family}.RobotHead", {"state": name}
     if family == "withicons":
@@ -1211,6 +1262,8 @@ MARK_SKIP = {
     *(("robot_heads", state) for state in dlc.robot_heads.ROBOT_HEAD_STATES),
     # Pictures, not marks: at 22px a coffee cup is a smudge.
     *(("withicons", name) for name in dlc.withicons.LOADERS),
+    # Canvas, and a halftone of an arbitrary image is not a 20px mark.
+    *(("benday", preset) for preset in dlc.benday.PRESETS),
 }
 
 
@@ -1700,7 +1753,19 @@ AGENT_ORBS_COPY = {
 }
 
 
+BENDAY_COPY = {
+    "size": "The side of the square canvas in pixels. Dots are laid on a grid across it, so a larger size gives larger dots, not more of them.",
+    "color": "Any CSS color. Empty keeps currentColor, the text color of the page where the loader sits.",
+    "shape": "The shape each dot is drawn as.",
+    "glow": "Glow radius as a fraction of the dot size. 0 draws none.",
+}
+
+
 def section_copy(family: str, prop: str) -> str:
+    if family == "benday":
+        copy = BENDAY_COPY.get(prop)
+        if copy:
+            return copy
     if family == "agent_orbs" and prop in AGENT_ORBS_COPY:
         return AGENT_ORBS_COPY[prop]
     if family == "indicators" and prop == "size":
@@ -1975,6 +2040,9 @@ def _credits_badge(spdx: str) -> dmc.Badge:
 
 
 def _credits_links(entry: dict) -> list:
+    if entry.get("vendored"):  # source copied in, so no npm page to link to
+        return [external_link("homepage", entry["homepage"], size="sm"),
+                " · ", external_link("repo", entry["repo"], size="sm")]
     links = [external_link("npm", f"https://www.npmjs.com/package/{entry['npm']}", size="sm")]
     if entry.get("homepage") and "npmjs.com" not in entry["homepage"]:
         links += [" · ", external_link("homepage", entry["homepage"], size="sm")]

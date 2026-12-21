@@ -63,7 +63,7 @@ module.exports = (env, argv) => {
         module: {
             rules: [
                 {
-                    test: /\.m?jsx?$/,
+                    test: /\.(m?jsx?|tsx?)$/,
                     exclude: /node_modules\/(?!(loading-dev|ldrs|loadersz|spinners-react|react-loader-spinner|premium-react-loaders|react-loading-indicators|react-epic-spinners|@alerix\/m3-loading-indicator|react-spinners|gridora|thinking-orbs|@x-mesh\/ai-spinner|robot-heads|@withicons\/loaders|@yogesharc\/thinking-orbs)\/)/,
                     resolve: {
                         fullySpecified: false,
@@ -86,7 +86,7 @@ module.exports = (env, argv) => {
             ],
         },
         resolve: {
-            extensions: ['.js', '.jsx', '.json', '.mjs'],
+            extensions: ['.js', '.jsx', '.ts', '.tsx', '.json', '.mjs'],
             fullySpecified: false,
         },
         optimization: {

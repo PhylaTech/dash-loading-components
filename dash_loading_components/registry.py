@@ -11,6 +11,7 @@ from typing import Callable
 from . import (
     ai_spinner,
     agent_orbs,
+    benday,
     epic,
     flicker,
     gridora,
@@ -236,6 +237,14 @@ FAMILIES: list[tuple[str, str, list[tuple[str, Callable]]]] = [
         "agent-orbs",
         [(s, lambda state=s, **kw: agent_orbs.Orb(state=state, **kw))
          for s in agent_orbs.ORB_STATES],
+    ),
+    (
+        "benday",
+        "benday",
+        # Each entry is a preset. The demo mark is the default image, so the
+        # gallery and a bare call draw something; any `src` replaces it.
+        [(p, lambda preset=p, **kw: benday.Logo(**{"src": benday.DEMO_SRC, "preset": preset, **kw}))
+         for p in benday.PRESETS],
     ),
     (
         "lab",

@@ -1,7 +1,7 @@
 # dash-loading-components (`dlc`)
 
-Loading indicators for [Plotly Dash](https://dash.plotly.com), wrapping seventeen
-React spinner libraries, plus a family of our own, as one install. 614 components under stable namespaces,
+Loading indicators for [Plotly Dash](https://dash.plotly.com), wrapping eighteen
+React spinner libraries, plus a family of our own, as one install. 635 components under stable namespaces,
 with a common factory over the top so you can switch families without
 relearning each one's props.
 
@@ -44,7 +44,7 @@ dcc.Loading(children, custom_spinner=dlc.ldrs.Ring(size=48))
 Discover what is available at runtime:
 
 ```python
-dlc.list_libraries()          # ['loading_dev', 'ldrs', 'spinners', ..., 'gridora', 'loadersz', 'thinking_orbs', 'ai_spinner', 'robot_heads', 'withicons', 'agent_orbs', 'lab']
+dlc.list_libraries()          # ['loading_dev', 'ldrs', 'spinners', ..., 'gridora', 'loadersz', 'thinking_orbs', 'ai_spinner', 'robot_heads', 'withicons', 'agent_orbs', 'benday', 'lab']
 dlc.list_spinners("ldrs")     # ['Ring', 'Helix', 'DotPulse', ...]
 dlc.list_spinners("loadersz") # ['working', 'searching', 'connecting', ...]
 ```
@@ -78,6 +78,7 @@ Dash 4.5 is on PyPI, so the dependency is `dash>=4.5.0`.
 | `robot_heads` | [robot-heads](https://www.npmjs.com/package/robot-heads) | 9 |
 | `withicons` | [@withicons/loaders](https://www.npmjs.com/package/@withicons/loaders) | 50 |
 | `agent_orbs` | [@yogesharc/thinking-orbs](https://www.npmjs.com/package/@yogesharc/thinking-orbs) | 9 |
+| `benday` | [benday](https://github.com/KacemMathlouthi/benday) (vendored source) | 21 |
 | `lab` | PhylaTech originals (SVG, no upstream package) | 2 |
 
 ## Flip-dot presets
@@ -284,6 +285,36 @@ dlc.agent_orbs.Orb(state="working", shape="cube", render="halftone", rate=1.5)
 - `color` is any CSS color and unset inherits the text color. `size` defaults to
   upstream's 20. `density`, `dot_size`, `tilt` and `direction` pass through;
   `rate` is upstream's `speed` and `playing=False` its `paused`.
+
+## Your own logo as the loader
+
+[benday](https://github.com/KacemMathlouthi/benday) halftones any image into a
+grid of dots and animates the dots on a 2D canvas. `dlc.benday.Logo` takes the
+image as `src` (a URL or data URI) and the animation as `preset`, one of 21:
+`contour`, `shimmer`, `ripple`, `breathe`, `scan`, `cascade`, `weave`, `rain`,
+`swirl`, `orbit`, `comet`, `radar`, `pinwheel`, `beacon`, `flicker`, `wave`,
+`equalizer`, `resolve`, `scatter`, `magnetic` and `glitch`.
+
+```python
+dlc.benday.Logo(src="/assets/logo.svg", preset="orbit", size=96)
+dlc.benday.Logo(src="/assets/logo.svg", state="done")
+```
+
+- **`state`** is `"thinking"` (the preset runs), or `"idle"` / `"done"` (the dots
+  settle back into the crisp mark).
+- **Cross-origin images need CORS.** The image is rasterized once in the browser,
+  so a `src` on another origin must send CORS headers; a same-origin URL (such as
+  one in your `assets/` folder) or a data URI always works. `dlc.benday.DEMO_SRC` is
+  a small data URI to try the component on.
+- **`dot_map` skips the rasterizing.** Pass a pre-baked dot map (benday's JSON) and it
+  is drawn instead of `src`. `bake` tunes the in-browser bake (`grid`, `threshold`,
+  `gamma`, `maskMode`, `invert`, `dilate`, `trim`).
+- **`color` defaults to `currentColor`**, the text color where the loader sits.
+  `rate` is benday's `speed`, `playing=False` freezes the frame (`paused`), and the
+  canvas pauses while offscreen or in a hidden tab. Under `prefers-reduced-motion`
+  it shows the still mark (`reduced_motion` pins that on or off).
+- benday has no npm package, so its source is vendored in
+  `src/lib/components/benday/vendor/` with its MIT license.
 
 Every component is also exported prefixed at the top level
 (`dlc.LoadingDevArc`, `dlc.LdrsRing`) for Dash callbacks that want a flat name.
