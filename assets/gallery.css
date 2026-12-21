@@ -348,6 +348,8 @@ html[data-mac] .dlc-mod-other, html:not([data-mac]) .dlc-mod-mac { display: none
 .dlc-ctrl-dropdown {
   --Dash-Fill-Interactive-Strong: var(--dlc-accent);
   --Dash-Text-Strong: var(--mantine-color-text);
+  /* The placeholder: Dash's own is navy, unreadable on the dark surface. */
+  --Dash-Text-Disabled: var(--mantine-color-dimmed);
   --Dash-Stroke-Weak: var(--dlc-border);
   --Dash-Fill-Inverse-Strong: var(--mantine-color-default);
   font-size: 14px;
