@@ -21,3 +21,21 @@ def test_every_snippet_runs():
         )
         snippet = gallery.build_snippet(family, name, values)
         exec(snippet, namespace)  # noqa: S102 - the snippet is ours, and must run
+
+
+def test_ascii_reveal_snippets_run_and_are_black_formatted():
+    """The wrapper page builds its own snippets; they get the same two checks."""
+    import black
+
+    import dash_loading_components as dlc
+
+    snippets = [gallery.skeleton_snippet()] + [
+        gallery.ascii_reveal_snippet(preset, duration, mascot)
+        for preset in dlc.ascii_reveal.PRESETS
+        for duration in ("fast", "cinematic")
+        for mascot in (None, *dlc.ascii_reveal.MASCOTS)
+    ]
+    for snippet in snippets:
+        mode = black.Mode(line_length=gallery.SNIPPET_LINE_LENGTH)
+        assert black.format_str(snippet, mode=mode) == snippet
+        exec(snippet, {})  # noqa: S102 - the snippet is ours, and must run

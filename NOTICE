@@ -64,6 +64,11 @@ Notable upstream projects (non-exhaustive; see inventory for pins and status):
     package behind dlc.thinking_orbs: a different author, a different
     implementation (SVG, not canvas) and a different set of states. No code or
     assets are copied.
+  - ascii-reveal (Quan Hoang, quanhoangindex/ascii-reveal) -- MIT, Copyright 2026
+    Quan Hoang. A loading effect that scrambles wrapped content into ASCII glyphs
+    and decodes it back, plus a glyph skeleton, wrapped as dlc.ascii_reveal.Reveal
+    and dlc.ascii_reveal.Skeleton. A wrapper around content rather than a spinner,
+    so it is not in the spinner registry.
   - dlc.lab is PhylaTech's own work (MIT, this repo): two SVG spinners, HplcTrace
     and WellPlate. No third-party code or assets.
 

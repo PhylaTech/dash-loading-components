@@ -215,6 +215,7 @@ def test_pages_load_without_console_errors(dash_duo):
     for path, marker in (
         ('/', '.dlc-card'),
         ('/c/loading_dev/Arc', '#detail-preview'),
+        ('/c/ascii_reveal/Reveal', '#ar-card h3'),  # filled by its slow callback
         ('/credits', '.dlc-credits-table'),
     ):
         dash_duo.driver.get(dash_duo.server_url + path)
