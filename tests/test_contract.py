@@ -60,7 +60,7 @@ return out;
 """
 
 # Tempo is drawn on a canvas by requestAnimationFrame; nothing to measure.
-NO_CSS_TEMPO = {"m3", "loadersz", "thinking_orbs", "ai_spinner", "robot_heads", "agent_orbs"}
+NO_CSS_TEMPO = {"m3", "loadersz", "thinking_orbs", "ai_spinner", "robot_heads", "agent_orbs", "benday"}
 # No tempo prop upstream: rate is documented as a no-op here.
 NO_TEMPO = {"loader_spinner"}
 # Native `speedPlus` is a coarse integer offset, so 2.0 maps to +5, not an exact halving.
@@ -159,6 +159,7 @@ _CANVAS_FAMILY_PROBES = {
     "thinking_orbs": lambda: dlc.thinking_orbs.Orb(state="working", rate=2.0, playing=False),
     "ai_spinner": lambda: dlc.ai_spinner.Spinner(set="pulse", rate=2.0, playing=False),
     "robot_heads": lambda: dlc.robot_heads.RobotHead(state="idle", rate=2.0, playing=False),
+    "benday": lambda: dlc.benday.Logo(rate=2.0, playing=False),
     "agent_orbs": lambda: dlc.agent_orbs.Orb(state="working", rate=2.0, playing=False),
 }
 

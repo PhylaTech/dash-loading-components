@@ -118,6 +118,7 @@ import RobotHeadsRobotHead from './components/robot_heads/RobotHeadsRobotHead.re
 import WithiconsLoader from './components/withicons/WithiconsLoader.react';
 import WithiconsMorph from './components/withicons/WithiconsMorph.react';
 import AgentOrbsOrb from './components/agent_orbs/AgentOrbsOrb.react';
+import BendayLogo from './components/benday/BendayLogo.react';
 
 export {
     LoadingDevArc,
@@ -238,5 +239,6 @@ export {
     RobotHeadsRobotHead,
     WithiconsLoader,
     WithiconsMorph,
-    AgentOrbsOrb
+    AgentOrbsOrb,
+    BendayLogo
 };

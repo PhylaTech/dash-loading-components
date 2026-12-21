@@ -64,6 +64,11 @@ Notable upstream projects (non-exhaustive; see inventory for pins and status):
     package behind dlc.thinking_orbs: a different author, a different
     implementation (SVG, not canvas) and a different set of states. No code or
     assets are copied.
+  - benday (KacemMathlouthi/benday) -- MIT, Copyright (c) 2026 Kacem Mathlouthi.
+    Any image halftoned into dots and animated as a thinking indicator on a
+    2D canvas, wrapped as dlc.benday.Logo. benday ships no npm package, so its
+    source is vendored, unchanged apart from comment punctuation, under
+    src/lib/components/benday/vendor/ with its LICENSE.
   - dlc.lab is PhylaTech's own work (MIT, this repo): two SVG spinners, HplcTrace
     and WellPlate. No third-party code or assets.
 

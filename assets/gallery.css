@@ -52,6 +52,7 @@ p { text-wrap: pretty; }
 .dlc-icon-robot_heads { --dlc-icon: url(icons/robot_heads.svg); }
 .dlc-icon-withicons { --dlc-icon: url(icons/withicons.svg); }
 .dlc-icon-agent_orbs { --dlc-icon: url(icons/agent_orbs.svg); }
+.dlc-icon-benday { --dlc-icon: url(icons/benday.svg); }
 .dlc-icon-lab { --dlc-icon: url(icons/lab.svg); }
 .dlc-icon-overview { --dlc-icon: url(icons/overview.svg); }
 .dlc-icon-credits { --dlc-icon: url(icons/credits.svg); }
