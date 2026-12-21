@@ -1,7 +1,7 @@
 # dash-loading-components (`dlc`)
 
-Loading indicators for [Plotly Dash](https://dash.plotly.com), wrapping seventeen
-React spinner libraries, plus a family of our own, as one install. 614 components under stable namespaces,
+Loading indicators for [Plotly Dash](https://dash.plotly.com), wrapping eighteen
+React loading libraries, plus a family of our own, as one install. 616 components under stable namespaces,
 with a common factory over the top so you can switch families without
 relearning each one's props.
 
@@ -41,6 +41,9 @@ Need a loading overlay? Use Dash's own:
 dcc.Loading(children, custom_spinner=dlc.ldrs.Ring(size=48))
 ```
 
+Or skip the spinner and let the content itself scramble and decode: see
+[Loading wrapper](#loading-wrapper).
+
 Discover what is available at runtime:
 
 ```python
@@ -79,6 +82,7 @@ Dash 4.5 is on PyPI, so the dependency is `dash>=4.5.0`.
 | `withicons` | [@withicons/loaders](https://www.npmjs.com/package/@withicons/loaders) | 50 |
 | `agent_orbs` | [@yogesharc/thinking-orbs](https://www.npmjs.com/package/@yogesharc/thinking-orbs) | 9 |
 | `lab` | PhylaTech originals (SVG, no upstream package) | 2 |
+| `ascii_reveal` | [ascii-reveal](https://www.npmjs.com/package/ascii-reveal) | 2 |
 
 ## Flip-dot presets
 
@@ -310,6 +314,80 @@ dlc.lab.WellPlate(size=96, rate=1.5)
 
 Both take `size` (the width in pixels), `color`, `on_opacity`, `rate` and
 `playing`; `WellPlate` also takes `off_color` and `off_opacity` for its empty wells.
+
+## Loading wrapper
+
+`dlc.ascii_reveal` is not a spinner. `Reveal` wraps part of a layout, and while
+it loads the text, images, canvases and videos inside scramble into ASCII
+glyphs, a glyph shimmer runs where the data will land, then the new content
+decodes into place. The effect is one canvas above the real content, so nothing
+shifts and screen readers keep reading the real text; reduced motion turns it
+into a short fade. `Skeleton` is a placeholder drawn in the same glyphs.
+
+```python
+import time
+
+import dash_loading_components as dlc
+from dash import Input, Output, callback, html
+
+layout = [
+    html.Button("Load", id="load"),
+    dlc.ascii_reveal.Reveal(
+        html.Div(dlc.ascii_reveal.Skeleton(lines=3), id="report"),
+        preset="decode",
+    ),
+]
+
+
+@callback(Output("report", "children"), Input("load", "n_clicks"))
+def report(n_clicks):
+    time.sleep(1)  # the slow part
+    return html.P(f"Loaded {n_clicks or 0} times.")
+```
+
+- **It follows Dash on its own.** With `loading` unset, a `Reveal` is loading
+  while a callback is updating any component inside it, or its own `children`:
+  the rule `dcc.Loading` uses, so it goes where `dcc.Loading` would.
+  `target_components` narrows that to the ids and properties you name, as it
+  does for `dcc.Loading`. Set `loading=True` or `False` to drive it yourself.
+  `delay_show` (milliseconds) keeps a fast callback from scrambling anything.
+- **One load is one scramble and one decode.** Loading runs from the moment a
+  callback is asked for until its result is on the page, so it holds across a
+  chain of callbacks and through a background callback's polling, and what the
+  first callback of a chain returns stays hidden until the last one lands.
+  Clientside callbacks do not count: they answer within the frame.
+- `preset` is `"decode"` (default), `"dither"`, `"terminal"` or `"blueprint"`;
+  `duration` is `"fast"` (readable about 400 ms after the data lands) or
+  `"cinematic"`. `mascot` swaps the shimmer for an animated ASCII `"spider"`,
+  `"ghost"`, `"pumpkin"` or `"bat"`, or your own SVG URL or markup.
+- Mark children with `data-ascii` to tune how they take part:
+  `html.Div(..., **{"data-ascii": "surface"})` for cards, `"fade"` for buttons
+  and chips, `"media"` to draw any element as a glyph texture, `"skip"` to leave
+  a subtree alone. Keep `"surface"` for cards that hold still: on a card whose
+  own content reloads, ascii-reveal 0.3.0 draws the loading shimmer once for the
+  card and again for each thing inside it, one on top of the other. Leave such a
+  card unmarked and the shimmer runs only where its text and images were.
+- Colors and font are CSS custom properties on the wrapper, set through `style`:
+  `--ascii-accent`, `--ascii-glyph`, `--ascii-flash`, `--ascii-mascot`,
+  `--ascii-skeleton`, `--ascii-font`.
+- `Skeleton(lines=3)` draws a paragraph; `Skeleton(rows=4, width=64, height=64,
+  circle=True)` a block for an image or avatar. `variant` is `"dither"`,
+  `"scan"`, `"braille"` or `"terminal"`. Inside a `Reveal` a skeleton is left
+  alone while loading, and whatever replaces it decodes in.
+
+`origin` (`"center"`, `"top-left"`, `"pointer"` or `{"x": ..., "y": ...}`) is
+where the wave starts, `selector` limits the effect to matching content,
+`shimmer=False` leaves the wait empty, and `lazy` and `reveal_on_mount` shape
+the first reveal. With `prefers-reduced-motion` nothing is drawn: stale content
+is hidden while loading and the new fades in. On a device that cannot keep up
+(eight frames over 45 ms) the effect finishes at once and fades for the next four
+seconds; `fallback=False` opts out.
+
+`Reveal` takes `rate` (upstream's `speed`) but no `size`, `color` or `playing`:
+it has no geometry or ink of its own, and it runs once per load rather than
+looping. That is why `dlc.ascii_reveal` is not in `dlc.list_libraries()`, which
+lists the spinner families. Custom preset objects, mascot draw functions and the
+`onRevealComplete` callback are not wrapped.
 
 ## Relative tempo
 

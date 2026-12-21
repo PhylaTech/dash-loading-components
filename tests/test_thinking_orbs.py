@@ -97,8 +97,18 @@ return out;
 """
 
 
-def _start(dash_duo, probes, wait_ms=1000):
+# An orb is drawn from the clock, and not every instant has ink: `searching`
+# sweeps a beam around its dots and between passes the canvas is empty (about
+# one frame in fifty at 64px, more than half of them at 20px). A test that
+# reads whatever frame is up fails that often, so the ones about what is drawn,
+# rather than about motion, pin the clock to an instant every state paints at.
+FROZEN_CLOCK = "<head><script>performance.now = () => 1000</script>"
+
+
+def _start(dash_duo, probes, wait_ms=1000, frozen=False):
     app = Dash(__name__)
+    if frozen:
+        app.index_string = app.index_string.replace("<head>", FROZEN_CLOCK, 1)
     app.layout = html.Div([html.Div(node, **{"data-probe": key}) for key, node in probes])
     dash_duo.start_server(app)
     dash_duo.wait_for_element("[data-probe] canvas")
@@ -108,7 +118,7 @@ def _start(dash_duo, probes, wait_ms=1000):
 
 def test_every_state_paints_a_canvas(dash_duo):
     """A bare import of thinking-orbs can be tree-shaken away; the canvases must paint."""
-    _start(dash_duo, [(s, dlc.thinking_orbs.Orb(state=s)) for s in STATES])
+    _start(dash_duo, [(s, dlc.thinking_orbs.Orb(state=s)) for s in STATES], frozen=True)
     found = dash_duo.driver.execute_script(PROBE)
     for state in STATES:
         info = found[state]
@@ -149,7 +159,7 @@ def test_color_tints_the_ink(dash_duo):
         ("rgb", dlc.thinking_orbs.Orb(state="searching", theme="dark", color="rgb(249, 115, 22)")),
         ("named", dlc.thinking_orbs.Orb(state="searching", theme="dark", color="orange")),
         ("empty", dlc.thinking_orbs.Orb(state="searching", theme="dark", color="")),
-    ])
+    ], frozen=True)
     found = dash_duo.driver.execute_script(PROBE)
     assert found["stock"]["tinted"] == 0
     assert found["hex"]["tinted"] > 0
@@ -173,21 +183,13 @@ def test_auto_theme_follows_the_mantine_color_scheme(dash_duo):
     _start(dash_duo, [
         ("auto", dlc.thinking_orbs.Orb(state="searching")),
         ("pinned", dlc.thinking_orbs.Orb(state="searching", theme="light")),
-    ])
+    ], frozen=True)
     driver = dash_duo.driver
     driver.set_script_timeout(10)
     inks = {}
     for scheme in ("dark", "light"):
         driver.execute_async_script(SET_SCHEME, scheme)
-        # Right after a scheme switch the canvas can be mid-redraw and carry no
-        # ink for a frame; wait for both probes to have some.
-        deadline = time.time() + 5
-        while True:
-            found = driver.execute_script(PROBE)
-            if found["auto"].get("mean") is not None and found["pinned"].get("mean") is not None:
-                break
-            assert time.time() < deadline, found
-            time.sleep(0.1)
+        found = driver.execute_script(PROBE)
         inks[scheme] = found["auto"]["mean"]
         # A pinned theme ignores the page.
         assert found["pinned"]["mean"] < 128, found["pinned"]

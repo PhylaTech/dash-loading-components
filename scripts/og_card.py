@@ -1,6 +1,11 @@
-"""Render assets/og-card.png (1200x630), assets/favicon.ico and assets/apple-touch-icon.png from the gallery's own style.
+"""Render assets/og-card.png (1200x630) from the gallery's own style, and on
+request assets/favicon.ico and assets/apple-touch-icon.png from assets/favicon.svg.
 
-    pixi run og-card
+    pixi run og-card            # the card: run it when the catalog's counts change
+    pixi run og-card --icons    # the card and the two icons: run it when favicon.svg changes
+
+The icons are not redrawn with the card: a different Chrome rasterizes the same
+SVG a little differently, and a card refresh should not churn them.
 
 The card is a Dash page with real loaders on it, screenshotted through the
 same Chrome the tests use, so it stays in step with the site's colors and
@@ -175,7 +180,8 @@ def main() -> None:
         driver.set_window_size(2 * W - inner_w, 2 * H - inner_h)
         time.sleep(0.3)
         driver.get_screenshot_as_file(str(OUT))
-        write_ico(driver)
+        if "--icons" in sys.argv[1:]:
+            write_ico(driver)
     finally:
         driver.quit()
     print(f"wrote {OUT} ({OUT.stat().st_size} bytes)")

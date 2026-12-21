@@ -2,6 +2,7 @@
 
   /                      overview: every family, one card per spinner
   /c/<family>/<Name>     component page: live demo, controls, snippets, props
+  /c/ascii_reveal/Reveal the loading wrapper: live demo against a slow callback
   /credits               upstream packages and their licenses
 
 Run locally with `pixi run gallery`. Deployed behind gunicorn as
@@ -15,6 +16,7 @@ from datetime import datetime, timezone
 import logging
 import os
 import re
+import time
 from pathlib import Path
 from typing import Any, Callable, Optional
 from urllib.parse import unquote
@@ -867,6 +869,17 @@ UPSTREAM_CREDITS = [
         "status": "mvp",
     },
     {
+        "family": "ascii_reveal", "npm": "ascii-reveal", "version": "0.3.0", "spdx": "MIT",
+        "homepage": "https://quanhoangindex.github.io/ascii-reveal/",
+        "repo": "https://github.com/quanhoangindex/ascii-reveal",
+        "blurb": (
+            "A loading wrapper rather than a spinner: while a callback runs, the text and images "
+            "inside scramble into ASCII glyphs, then decode back into place. Comes with a skeleton "
+            "drawn in the same glyphs. dlc.ascii_reveal.Reveal(children) and dlc.ascii_reveal.Skeleton()."
+        ),
+        "status": "mvp",
+    },
+    {
         "family": "svg_spinners", "npm": "react-svg-spinners", "version": "0.3.1", "spdx": "MIT",
         "homepage": "https://www.npmjs.com/package/react-svg-spinners",
         "repo": "https://github.com/theme-park/react-svg-spinners",
@@ -958,13 +971,20 @@ def detail_path(family: str, name: str) -> str:
     return f"/c/{family}/{name}"
 
 
+# dlc.ascii_reveal wraps content instead of drawing a spinner, so it is not in
+# FAMILIES (no size, color or playing to share) and has one page of its own.
+WRAPPER_PATH = "/c/ascii_reveal/Reveal"
+
+
 def parse_pathname(pathname: Optional[str]) -> tuple[str, Optional[str], Optional[str]]:
-    """Return (mode, family, name). mode is 'overview' | 'detail' | 'credits' | 'unknown'."""
+    """Return (mode, family, name). mode is 'overview' | 'detail' | 'wrapper' | 'credits' | 'unknown'."""
     if not pathname or pathname == "/":
         return "overview", None, None
     pathname = unquote(pathname.rstrip("/") or "/")
     if pathname in ("/credits", "/licenses"):
         return "credits", None, None
+    if pathname == WRAPPER_PATH:
+        return "wrapper", None, None
     m = re.match(r"^/c/([a-z0-9_]+)/([A-Za-z0-9_-]+)$", pathname)
     if m:
         family, name = m.group(1), m.group(2)
@@ -1352,6 +1372,11 @@ def search_index() -> list[dict[str, str]]:
         for key, label, _items in FAMILIES
     ]
     entries += [
+        {"title": "Reveal", "group": "dlc.ascii_reveal", "href": WRAPPER_PATH},
+        {"title": "Skeleton", "group": "dlc.ascii_reveal", "href": f"{WRAPPER_PATH}#section-skeleton"},
+        {"title": "ascii-reveal", "group": "Library", "href": "/#family-ascii_reveal"},
+    ]
+    entries += [
         {"title": "Overview", "group": "Page", "href": "/"},
         {"title": "Credits & Licenses", "group": "Page", "href": "/credits"},
     ]
@@ -1441,6 +1466,8 @@ def build_navbar() -> dmc.AppShellNavbar:
     """Static navbar; NavLink `active="exact"` follows the URL on its own."""
     sections = [
         dmc.NavLink(label="Overview", href="/", leftSection=icon("overview"), active="exact"),
+        dmc.NavLink(label="ASCII reveal", href=WRAPPER_PATH, leftSection=icon("ascii_reveal"),
+                    active="exact", description="Loading wrapper and skeleton"),
         # Straight to the GitHub issue form: the template asks for the package,
         # license and React peer range, which is what deciding a wrap needs.
         dmc.NavLink(label="Request a library", href=ISSUE_REQUEST_URL, target="_blank",
@@ -1615,6 +1642,7 @@ def build_overview() -> html.Div:
                 className="dlc-hero",
             ),
             *sections,
+            build_wrapper_teaser(),
             build_footer(),
         ],
         className="dlc-page",
@@ -1969,6 +1997,320 @@ def build_detail(family: str, name: str) -> html.Div:
     return html.Div([content, toc], className="dlc-page dlc-detail-page")
 
 
+# ---------------------------------------------------------------------------
+# dlc.ascii_reveal: the loading wrapper's page
+# ---------------------------------------------------------------------------
+
+# Long enough to watch the content scramble out, shimmer and decode back.
+REVEAL_DEMO_SECONDS = 1.2
+_WRAPPER_METADATA = json.loads((Path(dlc.__file__).parent / "metadata.json").read_text())
+
+
+def ascii_reveal_snippet(preset: str = "decode", duration: str = "fast", mascot: Optional[str] = None) -> str:
+    """The Reveal the demo is showing, with only the props that left their default."""
+    args = {"preset": (preset, "decode"), "duration": (duration, "fast"), "mascot": (mascot, None)}
+    extra = "".join(f", {k}={format_py_value(v)}" for k, (v, default) in args.items() if v != default)
+    return format_python_snippet(
+        "import dash_loading_components as dlc\nfrom dash import html\n\n"
+        'dlc.ascii_reveal.Reveal(html.Div(dlc.ascii_reveal.Skeleton(lines=3), id="report")'
+        f"{extra})\n"
+    )
+
+
+def skeleton_snippet() -> str:
+    return format_python_snippet(
+        "import dash_loading_components as dlc\n\n"
+        'dlc.ascii_reveal.Skeleton(variant="braille", lines=3)\n'
+        "dlc.ascii_reveal.Skeleton(rows=4, width=64, height=64, circle=True)\n"
+        'dlc.ascii_reveal.Skeleton(lines=2, animate=False, color="#f97316")\n'
+    )
+
+
+def _reveal_card_skeleton() -> list:
+    return [
+        dlc.ascii_reveal.Skeleton(rows=11, width="100%", className="dlc-ar-cover"),
+        dlc.ascii_reveal.Skeleton(lines=1, widths=["45%"], seed=2, className="dlc-ar-title"),
+        dlc.ascii_reveal.Skeleton(lines=3, seed=3, className="dlc-ar-blurb"),
+        dlc.ascii_reveal.Skeleton(lines=2, widths=["100%"], seed=4, className="dlc-ar-stats"),
+    ]
+
+
+def _reveal_card_content(n: int) -> list:
+    """One family's summary; each load shows the next, so there is new data to decode."""
+    key, label, items = FAMILIES[n % len(FAMILIES)]
+    credit = CREDITS_BY_FAMILY[key]
+    stats = (("Components", str(len(items))), ("Version", credit["version"]), ("License", credit["spdx"]))
+    return [
+        html.Img(src="/assets/og-card.png", alt="", className="dlc-ar-cover"),
+        html.H3(label, className="dlc-ar-title"),
+        html.P(credit["blurb"], className="dlc-ar-blurb"),
+        html.Dl([html.Div([html.Dt(k), html.Dd(v)]) for k, v in stats], className="dlc-ar-stats"),
+        html.A("Browse the family", href=f"/#family-{key}", className="dlc-ar-button",
+               **{"data-ascii": "fade"}),
+    ]
+
+
+def _labelled(label: str, control) -> dmc.Stack:
+    return dmc.Stack([dmc.Text(label, size="sm", fw=500), control], gap=4)
+
+
+def _wrapper_prop_docs(component: str, skip: frozenset = frozenset({"id"})) -> list[html.Section]:
+    """One section per prop, in the words of the component's own propTypes."""
+    props = _WRAPPER_METADATA[f"src/lib/components/ascii_reveal/AsciiReveal{component}.react.js"]["props"]
+    return [
+        html.Section(
+            [
+                dmc.Title(prop, order=3, className="dlc-toc-target"),
+                dmc.Text(" ".join(meta["description"].replace("`", "").split()), c="dimmed", size="sm",
+                         maw=640, mt=4),
+            ],
+            id=f"section-{component.lower()}-{prop}",
+            className="dlc-prop-doc",
+        )
+        for prop, meta in props.items() if prop not in skip
+    ]
+
+
+def _wrapper_table(head: tuple[str, str], rows: list[tuple[str, str]]) -> dmc.Table:
+    return dmc.Table(
+        [dmc.TableThead(dmc.TableTr([dmc.TableTh(h) for h in head])),
+         dmc.TableTbody([dmc.TableTr([dmc.TableTd(dmc.Code(k)), dmc.TableTd(dmc.Text(v, size="sm"))])
+                         for k, v in rows])],
+        verticalSpacing="xs", className="dlc-ar-table",
+    )
+
+
+def _wrapper_heading(credit: dict, order: int) -> dmc.Group:
+    return dmc.Group(
+        [
+            dmc.Title([icon("ascii_reveal"), "ascii-reveal"], order=order, className="dlc-family-title"),
+            dmc.Code("dlc.ascii_reveal"),
+            external_link([credit["npm"], icon("external")], credit["homepage"],
+                          size="sm", c="dimmed", className="dlc-family-link"),
+        ],
+        gap="sm", align="center",
+    )
+
+
+def build_wrapper_teaser() -> html.Section:
+    """The overview's pointer to the wrapper page, after the spinner families."""
+    credit = CREDITS_BY_FAMILY["ascii_reveal"]
+    return html.Section(
+        [
+            _wrapper_heading(credit, 2),
+            dmc.Text(credit["blurb"], c="dimmed", size="sm", mt=6, mb="md"),
+            dmc.Anchor(dmc.Button("See it load", variant="light"), href=WRAPPER_PATH),
+        ],
+        id="family-ascii_reveal",
+        className="dlc-family",
+    )
+
+
+def build_wrapper_page() -> html.Div:
+    credit = CREDITS_BY_FAMILY["ascii_reveal"]
+    demo = dmc.Paper(
+        [
+            html.Div(
+                [
+                    html.Div(
+                        dlc.ascii_reveal.Reveal(
+                            # Not a data-ascii surface: the card stays put, so the shimmer
+                            # runs only where its text and image were.
+                            html.Div(_reveal_card_skeleton(), id="ar-card", className="dlc-ar-card"),
+                            id="ar-reveal", className="dlc-ar-stage",
+                        ),
+                        className="dlc-preview-panel",
+                    ),
+                    html.Div(
+                        [
+                            dmc.Text("Controls", size="xs", fw=700, tt="uppercase", c="dimmed"),
+                            dmc.Stack(
+                                [
+                                    _labelled("Preset", dcc.Dropdown(
+                                        id="ar-preset", options=dlc.ascii_reveal.PRESETS, value="decode",
+                                        clearable=False, searchable=False, className="dlc-ctrl-dropdown")),
+                                    _labelled("Duration", dmc.SegmentedControl(
+                                        id="ar-duration", data=["fast", "cinematic"], value="fast",
+                                        fullWidth=True, size="xs")),
+                                    _labelled("Mascot", dcc.Dropdown(
+                                        id="ar-mascot", options=dlc.ascii_reveal.MASCOTS, value=None,
+                                        searchable=False, placeholder="None (shimmer)",
+                                        className="dlc-ctrl-dropdown")),
+                                    dmc.Button("Load again", id="ar-load", n_clicks=0, variant="light",
+                                               leftSection=icon("reset")),
+                                ],
+                                gap="sm",
+                            ),
+                        ],
+                        className="dlc-controls",
+                    ),
+                ],
+                className="dlc-demo-top",
+            ),
+            dmc.CodeHighlight(id="ar-snippet", code=ascii_reveal_snippet().rstrip(), language="python",
+                              className="dlc-demo-code"),
+        ],
+        withBorder=True,
+        radius="lg",
+        className="dlc-demo",
+    )
+    skeletons = html.Div(
+        [
+            dmc.Paper(
+                [dlc.ascii_reveal.Skeleton(variant=variant, lines=3),
+                 dmc.Text(variant, size="xs", c="dimmed", mt="sm")],
+                withBorder=True, radius="md", p="md", className="dlc-ar-skeleton",
+            )
+            for variant in dlc.ascii_reveal.SKELETON_VARIANTS
+        ]
+        + [
+            dmc.Paper(
+                [dmc.Group([dlc.ascii_reveal.Skeleton(rows=4, width=56, height=56, circle=True),
+                            dlc.ascii_reveal.Skeleton(lines=2, style={"flex": 1})],
+                           wrap="nowrap", gap="sm"),
+                 dmc.Text("rows, circle", size="xs", c="dimmed", mt="sm")],
+                withBorder=True, radius="md", p="md", className="dlc-ar-skeleton",
+            ),
+            dmc.Paper(
+                [dlc.ascii_reveal.Skeleton(lines=3, animate=False, color=DEFAULT_COLOR),
+                 dmc.Text("animate=False, color", size="xs", c="dimmed", mt="sm")],
+                withBorder=True, radius="md", p="md", className="dlc-ar-skeleton",
+            ),
+        ],
+        className="dlc-ar-skeletons",
+    )
+    content = html.Div(
+        [
+            dmc.Breadcrumbs(
+                [dmc.Anchor([icon("ascii_reveal"), "ascii-reveal"], href="/#family-ascii_reveal", size="sm"),
+                 dmc.Text("Reveal", size="sm", **{"aria-current": "page"})],
+                separator=icon("chevron"),
+            ),
+            dmc.Title("Reveal", order=1, mt="xs"),
+            dmc.Text(
+                "A loading wrapper, not a spinner. Wrap part of a layout, and while a callback is "
+                "updating anything inside it the text and images scramble into ASCII glyphs, then "
+                "decode back into place around the new data. It goes where dcc.Loading would: no "
+                "loading prop to wire, though setting one takes over. A chain of callbacks, or a "
+                "background callback, is still one scramble and one decode.",
+                c="dimmed", mt=6, maw=640,
+            ),
+            dmc.Group(
+                [
+                    dmc.Code("dlc.ascii_reveal.Reveal"),
+                    external_link(dmc.Badge([credit["npm"], icon("external")], variant="light",
+                                            color="gray", radius="sm", tt="none",
+                                            className="dlc-badge-link"),
+                                  credit["homepage"]),
+                    dmc.Badge(credit["spdx"], variant="outline", color="gray", radius="sm"),
+                ],
+                gap="xs",
+                mt="sm",
+            ),
+            dmc.Title("Demo", order=2, className="dlc-toc-target dlc-section-title", id="section-preview"),
+            demo,
+            dmc.Text(
+                f"The card is filled by a callback that takes {REVEAL_DEMO_SECONDS:g} seconds. Nothing "
+                "tells the wrapper it is loading: it reads that from Dash.",
+                c="dimmed", size="sm", mt="sm", maw=640,
+            ),
+            dmc.Title("Marking children", order=2, className="dlc-toc-target dlc-section-title"),
+            dmc.Text(
+                "Text, images, canvases and videos take part on their own. A data-ascii attribute "
+                'on a child changes how: html.Div(..., **{"data-ascii": "surface"}).',
+                c="dimmed", size="sm", maw=640, mb="sm",
+            ),
+            _wrapper_table(("data-ascii", "Effect"), [
+                ("surface", "Cards and panels: a dot field and corner frame first, then the surface fades in. "
+                            "For cards that hold still: on one whose own content reloads, the shimmer is "
+                            "drawn for the card and again for everything in it, overlapping."),
+                ("fade", "Buttons, chips and badges: fade in on the wave."),
+                ("media", "Draw any element as a glyph texture, the way images are."),
+                ("skip", "Leave this subtree alone, such as a toolbar that must stay usable."),
+            ]),
+            dmc.Title("Theming", order=2, className="dlc-toc-target dlc-section-title"),
+            dmc.Text(
+                "Colors and font are CSS custom properties read from the wrapper, so they go in "
+                'style: dlc.ascii_reveal.Reveal(..., style={"--ascii-accent": "#f97316"}).',
+                c="dimmed", size="sm", maw=640, mb="sm",
+            ),
+            _wrapper_table(("Property", "Sets"), [
+                ("--ascii-accent", "The cursor, the blueprint glyphs and the terminal skeleton."),
+                ("--ascii-glyph", "Scramble glyphs. Default: the text's own color at half strength."),
+                ("--ascii-flash", "A brief color as each character lands."),
+                ("--ascii-mascot", "The line-art mascots."),
+                ("--ascii-skeleton", "Skeleton glyphs. Default: the text color."),
+                ("--ascii-font", "The glyph font. Default: the system monospace."),
+                ("--ascii-surface", "The color behind transparent images, when detection is wrong."),
+            ]),
+            dmc.Title("Reveal props", order=2, className="dlc-toc-target dlc-section-title"),
+            *_wrapper_prop_docs("Reveal"),
+            dmc.Title("Skeleton", order=2, className="dlc-toc-target dlc-section-title",
+                      id="section-skeleton"),
+            dmc.Text(
+                "A placeholder in the same glyphs, for content that has not arrived: lines for a "
+                "paragraph, rows for an image or an avatar. On its own it is a drop-in for a gray "
+                "skeleton. Inside a Reveal it is left alone while loading, and whatever replaces it "
+                "decodes in.",
+                c="dimmed", maw=640, mb="md",
+            ),
+            skeletons,
+            dmc.CodeHighlight(code=skeleton_snippet().rstrip(), language="python", mt="md",
+                              className="dlc-ar-code"),
+            dmc.Title("Skeleton props", order=2, className="dlc-toc-target dlc-section-title"),
+            *_wrapper_prop_docs("Skeleton"),
+            build_footer(),
+        ],
+        className="dlc-detail-content",
+    )
+    toc = html.Aside(
+        [
+            dmc.Text("On this page", size="xs", fw=700, tt="uppercase", c="dimmed", mb="xs"),
+            dmc.TableOfContents(
+                id="detail-toc",
+                selector=".dlc-toc-target",
+                size="sm",
+                variant="light",
+                radius="sm",
+                minDepthToOffset=2,
+                depthOffset=16,
+                offset=HEADER_HEIGHT + 16,
+                scrollIntoViewOptions={"behavior": "smooth", "block": "start"},
+            ),
+        ],
+        className="dlc-toc",
+        **{"aria-label": "On this page"},
+    )
+    return html.Div([content, toc], className="dlc-page dlc-detail-page")
+
+
+@callback(
+    Output("ar-card", "children"),
+    Input("ar-load", "n_clicks"),
+    Input("ar-preset", "value"),
+    Input("ar-duration", "value"),
+    Input("ar-mascot", "value"),
+)
+def load_reveal_demo(n_clicks, _preset, _duration, _mascot):
+    """The slow callback the demo wraps. Every control replays it."""
+    time.sleep(REVEAL_DEMO_SECONDS)
+    return _reveal_card_content(n_clicks or 0)
+
+
+@callback(
+    Output("ar-reveal", "preset"),
+    Output("ar-reveal", "duration"),
+    Output("ar-reveal", "mascot"),
+    Output("ar-snippet", "code"),
+    Input("ar-preset", "value"),
+    Input("ar-duration", "value"),
+    Input("ar-mascot", "value"),
+    prevent_initial_call=True,
+)
+def update_reveal_demo(preset, duration, mascot):
+    return preset, duration, mascot, ascii_reveal_snippet(preset, duration, mascot).rstrip()
+
+
 def _credits_badge(spdx: str) -> dmc.Badge:
     color = "teal" if spdx == "MIT" else "orange" if spdx.startswith("Apache") else "yellow"
     return dmc.Badge(spdx, variant="light", color=color, radius="sm")
@@ -2170,6 +2512,8 @@ def render_page(pathname):
         return build_overview()
     if mode == "detail":
         return build_detail(family, name)
+    if mode == "wrapper":
+        return build_wrapper_page()
     if mode == "credits":
         return build_credits()
     return build_404()

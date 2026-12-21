@@ -10,7 +10,9 @@ nodejs = ">=22"
 [pypi-dependencies]
 # Dash 4.5 is final. dash-mantine-components 3.x is built for the same
 # React 19.2.4 these wrappers target, so the two share one React.
-dash = { version = ">=4.5.0", extras = ["dev", "testing"] }
+# The diskcache extra is for the tests only: a background callback run through
+# Dash's own DiskcacheManager. The package itself needs none of it.
+dash = { version = ">=4.5.0", extras = ["dev", "testing", "diskcache"] }
 black = "*"
 gunicorn = "*"
 flask-compress = "*"
