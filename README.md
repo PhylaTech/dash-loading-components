@@ -347,9 +347,15 @@ def report(n_clicks):
 
 - **It follows Dash on its own.** With `loading` unset, a `Reveal` is loading
   while a callback is updating any component inside it, or its own `children`:
-  the rule `dcc.Loading` uses, so it goes where `dcc.Loading` would. Set
-  `loading=True` or `False` to drive it yourself. `delay_show` (milliseconds)
-  keeps a fast callback from scrambling anything.
+  the rule `dcc.Loading` uses, so it goes where `dcc.Loading` would.
+  `target_components` narrows that to the ids and properties you name, as it
+  does for `dcc.Loading`. Set `loading=True` or `False` to drive it yourself.
+  `delay_show` (milliseconds) keeps a fast callback from scrambling anything.
+- **One load is one scramble and one decode.** Loading runs from the moment a
+  callback is asked for until its result is on the page, so it holds across a
+  chain of callbacks and through a background callback's polling, and what the
+  first callback of a chain returns stays hidden until the last one lands.
+  Clientside callbacks do not count: they answer within the frame.
 - `preset` is `"decode"` (default), `"dither"`, `"terminal"` or `"blueprint"`;
   `duration` is `"fast"` (readable about 400 ms after the data lands) or
   `"cinematic"`. `mascot` swaps the shimmer for an animated ASCII `"spider"`,
@@ -357,7 +363,10 @@ def report(n_clicks):
 - Mark children with `data-ascii` to tune how they take part:
   `html.Div(..., **{"data-ascii": "surface"})` for cards, `"fade"` for buttons
   and chips, `"media"` to draw any element as a glyph texture, `"skip"` to leave
-  a subtree alone.
+  a subtree alone. Keep `"surface"` for cards that hold still: on a card whose
+  own content reloads, ascii-reveal 0.3.0 draws the loading shimmer once for the
+  card and again for each thing inside it, one on top of the other. Leave such a
+  card unmarked and the shimmer runs only where its text and images were.
 - Colors and font are CSS custom properties on the wrapper, set through `style`:
   `--ascii-accent`, `--ascii-glyph`, `--ascii-flash`, `--ascii-mascot`,
   `--ascii-skeleton`, `--ascii-font`.
@@ -365,6 +374,14 @@ def report(n_clicks):
   circle=True)` a block for an image or avatar. `variant` is `"dither"`,
   `"scan"`, `"braille"` or `"terminal"`. Inside a `Reveal` a skeleton is left
   alone while loading, and whatever replaces it decodes in.
+
+`origin` (`"center"`, `"top-left"`, `"pointer"` or `{"x": ..., "y": ...}`) is
+where the wave starts, `selector` limits the effect to matching content,
+`shimmer=False` leaves the wait empty, and `lazy` and `reveal_on_mount` shape
+the first reveal. With `prefers-reduced-motion` nothing is drawn: stale content
+is hidden while loading and the new fades in. On a device that cannot keep up
+(eight frames over 45 ms) the effect finishes at once and fades for the next four
+seconds; `fallback=False` opts out.
 
 `Reveal` takes `rate` (upstream's `speed`) but no `size`, `color` or `playing`:
 it has no geometry or ink of its own, and it runs once per load rather than

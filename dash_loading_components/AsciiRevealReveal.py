@@ -29,12 +29,16 @@ canvas drawn above the real content, so nothing shifts and screen readers
 keep reading the real text.
 
 Left unset, `loading` follows Dash: it is true while a callback is updating
-a component inside this one (or this one's own `children`), the way
-dcc.Loading decides. Set `loading` to drive it yourself.
+a component inside this one (or this one's own `children`), as dcc.Loading
+decides, and it holds across a chain of callbacks and through a background
+callback's polling, so one load is one scramble and one decode. Clientside
+callbacks do not count. Set `loading` to drive it yourself.
 
 Mark children with `data-ascii`: "surface" for cards and panels, "fade" for
 buttons and chips, "media" to draw any element as a glyph texture, "skip"
-to leave a subtree alone. Colors and font are CSS custom properties read
+to leave a subtree alone. Keep "surface" for cards that hold still: on a
+card whose own content reloads, the loading shimmer is drawn once for the
+card and again for each thing in it, one on top of the other. Colors and font are CSS custom properties read
 from this wrapper, so set them in `style`: `--ascii-accent`,
 `--ascii-glyph`, `--ascii-flash`, `--ascii-mascot`, `--ascii-font`,
 `--ascii-surface`.
@@ -63,18 +67,21 @@ Keyword arguments:
     lands; \"cinematic\" is the slower, showier wave.
 
 - fallback (boolean; optional):
-    When frames run long, finish at once and fade for the next 10 s
-    instead of stuttering. Default True.
+    When the device cannot keep up (eight frames over 45 ms), finish
+    at once and fade instead of decoding for the next four seconds.
+    Default True.
 
 - lazy (boolean; optional):
-    Decode sections below the fold as they scroll into view rather
-    than all at once. Default True.
+    On the mount reveal, hold sections below the fold back and decode
+    each as it scrolls into view, rather than all at once. Default
+    True.
 
 - loading (boolean; optional):
     True scrambles the content out and shows a glyph shimmer; back to
     False decodes the new content into place. Unset (the default)
     follows Dash: loading while a callback is updating anything inside
-    this component, or its own `children`.
+    this component, or its own `children`, from the moment it is asked
+    for until its result is on the page.
 
 - mascot (string; optional):
     An animated ASCII mascot instead of the shimmer while loading:
@@ -104,7 +111,8 @@ Keyword arguments:
     Mapped to upstream speed = rate. Leave unset to keep the default.
 
 - reveal_on_mount (boolean; optional):
-    Decode the content once when the component mounts. Default True.
+    Decode the content once when the component mounts. Default True. A
+    wrapper that mounts already loading starts scrambled either way.
 
 - selector (string; optional):
     Only animate content inside elements matching this CSS selector.
@@ -115,7 +123,14 @@ Keyword arguments:
 - speed (number; optional):
     Upstream playback multiplier on top of `duration`: 2 is twice as
     fast. Prefer `rate` for the common contract; an explicit `speed`
-    wins."""
+    wins.
+
+- target_components (dict with strings as keys and values of type string | list of strings; optional):
+    Follow only these components, as dcc.Loading does: a dict of
+    component id to the property that counts, a list of properties, or
+    \"*\" for any, e.g. {\"report\": \"children\", \"chart\": \"*\"}.
+    Unset, every component inside this one counts. Ignored while
+    `loading` is set."""
     _children_props: typing.List[str] = []
     _base_nodes = ['children']
     _namespace = 'dash_loading_components'
@@ -137,6 +152,7 @@ Keyword arguments:
         style: typing.Optional[typing.Any] = None,
         loading: typing.Optional[bool] = None,
         delay_show: typing.Optional[NumberType] = None,
+        target_components: typing.Optional[typing.Dict[typing.Union[str, float, int], typing.Union[str, typing.Sequence[str]]]] = None,
         preset: typing.Optional[Literal["decode", "dither", "terminal", "blueprint"]] = None,
         duration: typing.Optional[Literal["fast", "cinematic"]] = None,
         speed: typing.Optional[NumberType] = None,
@@ -150,9 +166,9 @@ Keyword arguments:
         rate: typing.Optional[NumberType] = None,
         **kwargs
     ):
-        self._prop_names = ['children', 'id', 'className', 'delay_show', 'duration', 'fallback', 'lazy', 'loading', 'mascot', 'origin', 'preset', 'rate', 'reveal_on_mount', 'selector', 'shimmer', 'speed', 'style']
+        self._prop_names = ['children', 'id', 'className', 'delay_show', 'duration', 'fallback', 'lazy', 'loading', 'mascot', 'origin', 'preset', 'rate', 'reveal_on_mount', 'selector', 'shimmer', 'speed', 'style', 'target_components']
         self._valid_wildcard_attributes =            []
-        self.available_properties = ['children', 'id', 'className', 'delay_show', 'duration', 'fallback', 'lazy', 'loading', 'mascot', 'origin', 'preset', 'rate', 'reveal_on_mount', 'selector', 'shimmer', 'speed', 'style']
+        self.available_properties = ['children', 'id', 'className', 'delay_show', 'duration', 'fallback', 'lazy', 'loading', 'mascot', 'origin', 'preset', 'rate', 'reveal_on_mount', 'selector', 'shimmer', 'speed', 'style', 'target_components']
         self.available_wildcard_properties =            []
         _explicit_args = kwargs.pop('_explicit_args')
         _locals = locals()

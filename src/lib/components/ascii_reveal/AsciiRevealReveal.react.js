@@ -1,8 +1,12 @@
-import React, {useEffect, useState} from 'react';
+import React, {useEffect, useRef, useState} from 'react';
 import PropTypes from 'prop-types';
 import {AsciiReveal} from 'ascii-reveal';
 
 const isSet = (value) => value !== undefined && value !== null;
+
+// The stages a callback passes through in the renderer's store, from asked
+// for to result applied.
+const PIPELINE = ['requested', 'prioritized', 'blocked', 'executing', 'watched', 'executed'];
 
 /**
  * AsciiRevealReveal -- Dash wrapper for ascii-reveal's `AsciiReveal`: wrap any
@@ -12,12 +16,16 @@ const isSet = (value) => value !== undefined && value !== null;
  * keep reading the real text.
  *
  * Left unset, `loading` follows Dash: it is true while a callback is updating
- * a component inside this one (or this one's own `children`), the way
- * dcc.Loading decides. Set `loading` to drive it yourself.
+ * a component inside this one (or this one's own `children`), as dcc.Loading
+ * decides, and it holds across a chain of callbacks and through a background
+ * callback's polling, so one load is one scramble and one decode. Clientside
+ * callbacks do not count. Set `loading` to drive it yourself.
  *
  * Mark children with `data-ascii`: "surface" for cards and panels, "fade" for
  * buttons and chips, "media" to draw any element as a glyph texture, "skip"
- * to leave a subtree alone. Colors and font are CSS custom properties read
+ * to leave a subtree alone. Keep "surface" for cards that hold still: on a
+ * card whose own content reloads, the loading shimmer is drawn once for the
+ * card and again for each thing in it, one on top of the other. Colors and font are CSS custom properties read
  * from this wrapper, so set them in `style`: `--ascii-accent`,
  * `--ascii-glyph`, `--ascii-flash`, `--ascii-mascot`, `--ascii-font`,
  * `--ascii-surface`.
@@ -29,36 +37,84 @@ const isSet = (value) => value !== undefined && value !== null;
 const AsciiRevealReveal = (props) => {
     const {
         id, className, style, children,
-        loading, delay_show, preset, duration, speed, origin, selector,
+        loading, delay_show, target_components, preset, duration, speed, origin, selector,
         reveal_on_mount, shimmer, mascot, lazy, fallback,
         rate,
     } = props;
 
-    // The renderer keys its loading map by JSON-encoded component path. A
-    // descendant's key extends this component's own, as in dcc.Loading.
+    // What Dash is still working on: the outputs of every callback in the
+    // renderer's pipeline, from asked for to result applied. That is wider
+    // than the loading map dcc.Loading reads, which is set only while the
+    // request is in flight: it clears before the result reaches the layout
+    // (decoding then would decode the old content and let the new pop in)
+    // and stays clear while the next callback of a chain queues up. The map
+    // is only the floor, should a renderer ever come without the pipeline.
     const ctx = window.dash_component_api.useDashContext();
     const own = JSON.stringify(ctx.componentPath);
     const inside = own.slice(0, -1) + ',';
-    const busy = ctx.useSelector((state) => Object.keys(state.loading).some((key) => {
-        const pending = state.loading[key];
-        return key === own
-            ? pending.some((entry) => entry.property === 'children')
-            : key.startsWith(inside) && pending.length > 0;
-    }));
+    // target_components narrows it the way dcc.Loading's does: only these
+    // ids, and for each either any property ("*") or the ones named.
+    const targeted = ({id, property}) => {
+        if (!target_components) {
+            return true;
+        }
+        const wanted = target_components[typeof id === 'string' ? id : JSON.stringify(id, Object.keys(id).sort())];
+        return wanted === '*' || (Array.isArray(wanted) ? wanted.includes(property) : wanted === property);
+    };
+    const busy = ctx.useSelector((state) => {
+        const outputs = state.callbacks
+            ? PIPELINE
+                .flatMap((stage) => state.callbacks[stage] || [])
+                // Clientside callbacks answer within the frame: nothing to wait for.
+                .filter((cb) => cb.getOutputs && !(cb.callback && cb.callback.clientside_function))
+                .flatMap((cb) => cb.getOutputs(state.paths).flat())
+                .filter((output) => output && output.path)
+                .map((output) => ({...output, key: JSON.stringify(output.path)}))
+            : Object.keys(state.loading).flatMap(
+                (key) => state.loading[key].map((entry) => ({...entry, key}))
+            );
+        // A descendant's key extends this component's own.
+        return outputs.some((output) => targeted(output) && (
+            output.key === own ? output.property === 'children' : output.key.startsWith(inside)
+        ));
+    });
     const wanted = isSet(loading) ? loading : busy;
 
-    // `active` trails `wanted` by a timer, for two reasons. Rising, it waits
-    // delay_show ms, so a callback that answers sooner never scrambles the
-    // content. Falling, it waits one task: the renderer clears its loading
-    // state before it applies the callback's result (later in the same
-    // task), and upstream decodes whatever is in the DOM when loading turns
-    // false. Told at once, it would decode the old content and the new
-    // would pop in undecoded.
-    const [active, setActive] = useState(wanted);
+    // Loading only counts once it has outlasted delay_show, so a callback
+    // that answers sooner never scrambles the content.
+    const [outlasted, setOutlasted] = useState(false);
     useEffect(() => {
-        const timer = setTimeout(() => setActive(wanted), (wanted && delay_show) || 0);
-        return () => clearTimeout(timer);
+        if (!wanted || !delay_show) {
+            return undefined;
+        }
+        const timer = setTimeout(() => setOutlasted(true), delay_show);
+        return () => {
+            clearTimeout(timer);
+            setOutlasted(false);
+        };
     }, [wanted, delay_show]);
+    const active = wanted && (!delay_show || outlasted);
+
+    // Upstream hides what is there when loading starts. Content that lands
+    // while it is still loading (the first result of a chain of callbacks)
+    // would sit readable under the shimmer, so hide it as it arrives; the
+    // decode then finds it hidden like the rest.
+    const handle = useRef(null);
+    useEffect(() => {
+        const root = handle.current && handle.current.element;
+        if (!active || !root) {
+            return undefined;
+        }
+        const ours = (node) => (node.nodeType === Node.ELEMENT_NODE ? node : node.parentElement);
+        const observer = new MutationObserver((records) => {
+            // Upstream's own canvases come and go in its overlay.
+            if (records.some((record) => !ours(record.target).closest('.ar-overlay'))) {
+                handle.current.hide({instant: true});
+            }
+        });
+        observer.observe(root, {childList: true, characterData: true, subtree: true});
+        return () => observer.disconnect();
+    }, [active]);
 
     const reveal = {
         preset,
@@ -76,7 +132,7 @@ const AsciiRevealReveal = (props) => {
     Object.keys(reveal).forEach((key) => isSet(reveal[key]) || delete reveal[key]);
 
     return (
-        <AsciiReveal id={id} className={className} style={style} loading={active} {...reveal}>
+        <AsciiReveal ref={handle} id={id} className={className} style={style} loading={active} {...reveal}>
             {children}
         </AsciiReveal>
     );
@@ -102,7 +158,8 @@ AsciiRevealReveal.propTypes = {
      * True scrambles the content out and shows a glyph shimmer; back to False
      * decodes the new content into place. Unset (the default) follows Dash:
      * loading while a callback is updating anything inside this component,
-     * or its own `children`.
+     * or its own `children`, from the moment it is asked for until its
+     * result is on the page.
      */
     loading: PropTypes.bool,
     /**
@@ -110,6 +167,15 @@ AsciiRevealReveal.propTypes = {
      * fast callback leaves it alone. Default 0.
      */
     delay_show: PropTypes.number,
+    /**
+     * Follow only these components, as dcc.Loading does: a dict of component
+     * id to the property that counts, a list of properties, or "*" for any,
+     * e.g. {"report": "children", "chart": "*"}. Unset, every component
+     * inside this one counts. Ignored while `loading` is set.
+     */
+    target_components: PropTypes.objectOf(
+        PropTypes.oneOfType([PropTypes.string, PropTypes.arrayOf(PropTypes.string)])
+    ),
     /**
      * Glyph set, timing and image style: "decode" (the default, light glyphs
      * condensing to dense ones), "dither" (block shading, images in their own
@@ -137,7 +203,10 @@ AsciiRevealReveal.propTypes = {
     ]),
     /** Only animate content inside elements matching this CSS selector. */
     selector: PropTypes.string,
-    /** Decode the content once when the component mounts. Default True. */
+    /**
+     * Decode the content once when the component mounts. Default True. A
+     * wrapper that mounts already loading starts scrambled either way.
+     */
     reveal_on_mount: PropTypes.bool,
     /** Show the glyph shimmer while loading. Default True. */
     shimmer: PropTypes.bool,
@@ -147,13 +216,14 @@ AsciiRevealReveal.propTypes = {
      */
     mascot: PropTypes.string,
     /**
-     * Decode sections below the fold as they scroll into view rather than
-     * all at once. Default True.
+     * On the mount reveal, hold sections below the fold back and decode
+     * each as it scrolls into view, rather than all at once. Default True.
      */
     lazy: PropTypes.bool,
     /**
-     * When frames run long, finish at once and fade for the next 10 s
-     * instead of stuttering. Default True.
+     * When the device cannot keep up (eight frames over 45 ms), finish at
+     * once and fade instead of decoding for the next four seconds.
+     * Default True.
      */
     fallback: PropTypes.bool,
 

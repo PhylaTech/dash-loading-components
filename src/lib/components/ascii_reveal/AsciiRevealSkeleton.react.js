@@ -29,7 +29,11 @@ const AsciiRevealSkeleton = (props) => {
         <AsciiSkeleton
             id={id}
             className={className}
-            style={color ? {color, ...style} : style}
+            // Upstream sizes the shimmer's canvas to the skeleton once and only
+            // measures again while it is on screen, so one laid out narrower
+            // later, below the fold, keeps a canvas wider than itself. Clipped,
+            // that cannot widen the page.
+            style={{overflow: 'hidden', ...(color ? {color} : null), ...style}}
             {...skeleton}
         />
     );

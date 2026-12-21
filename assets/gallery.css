@@ -464,3 +464,4 @@ img.dlc-ar-cover { display: block; object-fit: cover; }
 .dlc-ar-skeleton { background: var(--dlc-surface); }
 .dlc-ar-code { border: 1px solid var(--dlc-border); border-radius: 12px; overflow: hidden; }
 .dlc-ar-table { max-width: 640px; }
+.dlc-ar-table th:first-child, .dlc-ar-table td:first-child { white-space: nowrap; vertical-align: top; }

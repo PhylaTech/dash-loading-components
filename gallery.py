@@ -2191,7 +2191,8 @@ def build_wrapper_page() -> html.Div:
                 "A loading wrapper, not a spinner. Wrap part of a layout, and while a callback is "
                 "updating anything inside it the text and images scramble into ASCII glyphs, then "
                 "decode back into place around the new data. It goes where dcc.Loading would: no "
-                "loading prop to wire, though setting one takes over.",
+                "loading prop to wire, though setting one takes over. A chain of callbacks, or a "
+                "background callback, is still one scramble and one decode.",
                 c="dimmed", mt=6, maw=640,
             ),
             dmc.Group(
@@ -2220,7 +2221,9 @@ def build_wrapper_page() -> html.Div:
                 c="dimmed", size="sm", maw=640, mb="sm",
             ),
             _wrapper_table(("data-ascii", "Effect"), [
-                ("surface", "Cards and panels: a dot field and corner frame first, then the surface fades in."),
+                ("surface", "Cards and panels: a dot field and corner frame first, then the surface fades in. "
+                            "For cards that hold still: on one whose own content reloads, the shimmer is "
+                            "drawn for the card and again for everything in it, overlapping."),
                 ("fade", "Buttons, chips and badges: fade in on the wave."),
                 ("media", "Draw any element as a glyph texture, the way images are."),
                 ("skip", "Leave this subtree alone, such as a toolbar that must stay usable."),
